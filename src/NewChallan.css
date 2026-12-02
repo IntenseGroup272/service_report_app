@@ -1,0 +1,668 @@
+
+/* NewChallan.css - Grey + Light Orange Theme */
+
+.challan-page {
+  --accent: #d98b32;
+  --accent-dark: #b87324;
+  --orange-light: #fff3e3;
+  --ink: #1d2733;
+  --muted: #5b6775;
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --line: #d5dbe2;
+  --tint: #f8f9fa;
+  --total-bg: #fff3e3;
+  --whatsapp: #d98b32;
+
+  width: calc(100% - 32px);
+  max-width: 1100px;
+  min-width: 0;
+  margin: 25px auto;
+  padding: 28px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(29, 39, 51, 0.06);
+  overflow-x: hidden;
+}
+
+.challan-page *,
+.challan-page *::before,
+.challan-page *::after {
+  box-sizing: border-box;
+}
+
+.challan-page img {
+  max-width: 100%;
+}
+
+.challan-page button,
+.challan-page input,
+.challan-page textarea {
+  font-family: inherit;
+}
+
+/* HEADER */
+
+.challan-header {
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  margin-bottom: 25px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.challan-header-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--accent);
+}
+
+.challan-title-section {
+  display: contents;
+}
+
+.challan-logo {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  min-width: 0;
+}
+
+.challan-logo img {
+  width: 210px;
+  max-width: 100%;
+  max-height: 130px;
+  object-fit: contain;
+}
+
+
+.challan-title-section h1 {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+  max-width: 100%;
+  margin: 0;
+  padding: 14px 32px;
+  color: #ffffff;
+  background: #b86616;
+  border: 1px solid #944b0d;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 5px;
+}
+
+
+.challan-date {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  align-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  transform: translateY(26px);
+}
+
+.challan-date label {
+  white-space: nowrap;
+}
+
+.challan-date input {
+  width: 160px;
+  max-width: 160px;
+}
+
+/* CUSTOMER AND CHALLAN DETAILS */
+
+.challan-header-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  text-align: left;
+}
+
+.challan-customer-details,
+.challan-number-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.challan-header-details h3 {
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+}
+
+.challan-page label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.challan-page input,
+.challan-page textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 10px;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+}
+
+.challan-page textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+.challan-page input:focus,
+.challan-page textarea:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(217, 139, 50, 0.16);
+}
+
+/* MATERIAL SECTION */
+
+.challan-page h2 {
+  display: inline-block;
+  margin: 25px 0 12px;
+  padding-left: 10px;
+  color: var(--ink);
+  font-size: 20px;
+  border-left: 4px solid var(--accent);
+}
+
+.challan-page table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.challan-page th,
+.challan-page td {
+  padding: 9px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.challan-page th {
+  color: var(--ink);
+  background: var(--orange-light);
+  white-space: nowrap;
+}
+
+.challan-page tbody tr:nth-child(even) {
+  background: var(--tint);
+}
+
+.challan-page td input {
+  min-width: 65px;
+}
+
+.challan-page h3 {
+  color: var(--ink);
+}
+
+/* BUTTONS */
+
+.challan-page button {
+  min-height: 42px;
+  padding: 9px 16px;
+  margin: 5px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.challan-page button:hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+.challan-page button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.challan-page button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.challan-page button:focus-visible {
+  outline: 3px solid #edc28e;
+  outline-offset: 2px;
+}
+
+.challan-page .challan-error {
+  color: #a12727;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* FOOTER */
+
+.challan-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 28px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.challan-footer p {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.challan-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* All footer buttons use the same theme */
+.challan-footer-actions button:nth-child(2),
+.challan-footer-actions button:nth-child(3) {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.challan-footer-actions button:nth-child(2):hover:not(:disabled),
+.challan-footer-actions button:nth-child(3):hover:not(:disabled) {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .challan-page {
+    width: calc(100% - 24px);
+    padding: 20px;
+  }
+
+  .challan-header {
+    padding: 15px;
+  }
+
+  .challan-header-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 12px;
+  }
+
+  .challan-logo {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .challan-logo img {
+    width: 160px;
+  }
+
+  .challan-title-section h1 {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 9px 18px;
+    font-size: 23px;
+    letter-spacing: 2px;
+  }
+
+  .challan-date {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+    transform: none;
+  }
+
+  .challan-header-details {
+    gap: 15px;
+  }
+}
+
+/* MOBILE */
+
+
+@media (max-width: 640px) {
+  .challan-title-section h1 {
+    width: 100%;
+    padding: 12px 8px;
+    font-size: 28px;
+    letter-spacing: 3px;
+  }
+
+
+  .challan-header {
+    padding: 12px;
+    margin-bottom: 18px;
+  }
+
+  .challan-header-top {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+  }
+
+  .challan-logo {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .challan-logo img {
+    width: 150px;
+    max-height: 100px;
+  }
+
+  .challan-title-section h1 {
+    width: 100%;
+    padding: 10px 8px;
+    font-size: 21px;
+    letter-spacing: 2px;
+  }
+
+  .challan-date {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-self: stretch;
+    width: 100%;
+    gap: 6px;
+    transform: none;
+  }
+
+  .challan-date label {
+    font-size: 13px;
+  }
+
+  .challan-date input {
+    width: auto;
+    max-width: 100%;
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .challan-header-details {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .challan-customer-details,
+  .challan-number-details {
+    padding: 12px;
+    gap: 9px;
+  }
+
+  .challan-header-details h3 {
+    font-size: 17px;
+  }
+
+  .challan-page label {
+    font-size: 13px;
+  }
+
+  .challan-page input,
+  .challan-page textarea {
+    padding: 10px;
+    font-size: 16px;
+  }
+
+  .challan-page h2 {
+    display: block;
+    margin: 20px 0 12px;
+    font-size: 18px;
+  }
+
+  /* Material table scrolls horizontally on mobile */
+  .challan-page table {
+    min-width: 650px;
+  }
+
+  .challan-page th,
+  .challan-page td {
+    padding: 8px;
+    font-size: 13px;
+  }
+
+  .challan-page td input {
+    min-width: 75px;
+    font-size: 14px;
+  }
+
+  .challan-page button {
+    min-height: 44px;
+    padding: 10px 13px;
+    margin: 4px 2px;
+    font-size: 14px;
+  }
+
+  .challan-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-top: 20px;
+    padding: 12px;
+  }
+
+  .challan-footer p {
+    text-align: center;
+    font-size: 14px;
+  }
+
+  .challan-footer-actions {
+    flex-direction: column;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .challan-footer-actions button {
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* SMALL MOBILE */
+
+@media (max-width: 380px) {
+  .challan-page {
+    width: calc(100% - 12px);
+    padding: 9px;
+  }
+
+  .challan-header {
+    padding: 9px;
+  }
+
+  .challan-logo img {
+    width: 125px;
+  }
+
+  .challan-title-section h1 {
+    font-size: 19px;
+    letter-spacing: 1px;
+  }
+
+  .challan-date {
+    gap: 5px;
+  }
+
+  .challan-date label {
+    width: 100%;
+  }
+
+  .challan-date input {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .challan-customer-details,
+  .challan-number-details {
+    padding: 10px;
+  }
+
+  .challan-page h2 {
+    font-size: 17px;
+  }
+}
+
+/* PRINT */
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .challan-page {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 15px;
+    overflow: visible;
+    box-shadow: none;
+    border: 1px solid var(--line);
+    border-radius: 0;
+  }
+
+  .challan-page button {
+    display: none !important;
+  }
+
+  .challan-page input,
+  .challan-page textarea {
+    padding: 2px;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .challan-header,
+  .challan-footer,
+  .challan-page th {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .challan-page table {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .challan-header,
+  .challan-footer,
+  .challan-customer-details,
+  .challan-number-details {
+    break-inside: avoid;
+  }
+}
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .challan-page *,
+  .challan-page *::before,
+  .challan-page *::after {
+    transition: none !important;
+  }
+}
+/* Dark Grey Buttons */
+.challan-page button {
+  background: #4b5563;
+  color: #ffffff;
+  border: 1px solid #374151;
+  border-radius: 6px;
+  font-weight: 600;
+}
+
+.challan-page button:hover {
+  background: #374151;
+  border-color: #1f2937;
+}
+
+.challan-page button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+.challan-page .share-draft-pdf,
+.challan-page button[title="Share Draft PDF"] {
+  background: #4b5563 !important;
+  color: #ffffff !important;
+  border-color: #374151 !important;
+}
+
+.challan-page .share-draft-pdf:hover,
+.challan-page button[title="Share Draft PDF"]:hover {
+  background: #374151 !important;
+}
+/* All Challan Footer Buttons - Dark Grey */
+.challan-page .challan-footer-actions button {
+  background: #4b5563 !important;
+  color: #ffffff !important;
+  border: 1px solid #374151 !important;
+}
+
+.challan-page .challan-footer-actions button:hover:not(:disabled) {
+  background: #374151 !important;
+}
+
+/* Disabled button */
+.challan-page .challan-footer-actions button:disabled {
+  background: #9ca3af !important;
+  color: #ffffff !important;
+  opacity: 1;
+  cursor: not-allowed;
+}
