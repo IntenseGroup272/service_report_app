@@ -2,6 +2,12 @@
 import "./NewChallan.css";
 import { useState } from "react";
 
+const companies = [
+  "INTENSE TECHNOLOGIES",
+  "INTENSE CORPORATION",
+  "INTENSE FIRE INDUSTRIES",
+];
+
 function NewChallan({ onBack, role = "employee" }) {
   const [form, setForm] = useState(() => {
     let report = null;
@@ -16,6 +22,7 @@ function NewChallan({ onBack, role = "employee" }) {
 
     return {
       challanNo: "",
+      company: companies[0],
       callId: report?.callId ? String(report.callId) : "",
       customerName: report?.customer || "",
       address: report?.address || "",
@@ -307,6 +314,41 @@ function NewChallan({ onBack, role = "employee" }) {
 
           <div className="challan-title-section">
             <h1>CHALLAN</h1>
+
+            <div
+              className="challan-company-options"
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: "8px 16px",
+                margin: "10px 0",
+                alignItems: "center",
+              }}
+            >
+              {companies.map((company) => (
+                <label
+                  key={company}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="challanCompany"
+                    value={company}
+                    checked={form.company === company}
+                    onChange={() => updateForm("company", company)}
+                  />
+                  {company}
+                </label>
+              ))}
+            </div>
 
             <div className="challan-date">
               <label>Date:</label>

@@ -28,6 +28,17 @@ function NewCall({ onBack }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setMessage("");
+
+    if (!formData.customerName.trim()) {
+      setMessage("Customer Name is required.");
+      return;
+    }
+
+    if (!formData.siteAddress.trim()) {
+      setMessage("Site Address is required.");
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -48,7 +59,11 @@ function NewCall({ onBack }) {
           "Content-Type": "application/json",
           "X-CSRF-Token": csrfData.csrfToken,
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          customerName: formData.customerName.trim(),
+          siteAddress: formData.siteAddress.trim(),
+        }),
       });
 
       const data = await response.json();
@@ -56,13 +71,14 @@ function NewCall({ onBack }) {
       if (!response.ok) {
         throw new Error(data.message || "Unable to save service call.");
       }
-const rawCallNumber =
-  data.call?.call_number || data.call?.id;
 
-const callNumber = rawCallNumber
-  ? String(rawCallNumber).padStart(2, "0")
-  : "Saved";
-  
+      const rawCallNumber =
+        data.call?.call_number || data.call?.id;
+
+      const callNumber = rawCallNumber
+        ? String(rawCallNumber).padStart(2, "0")
+        : "Saved";
+
       setMessage(
         `Service Call created successfully! Call No: ${callNumber}`
       );
@@ -105,11 +121,12 @@ const callNumber = rawCallNumber
       <form className="new-call-form" onSubmit={handleSubmit}>
         <h3>Customer Details</h3>
 
-        <label>Customer Name</label>
+        <label>Customer Name *</label>
         <input
           name="customerName"
           value={formData.customerName}
           onChange={handleChange}
+          required
         />
 
         <label>Contact Number</label>
@@ -137,11 +154,12 @@ const callNumber = rawCallNumber
           placeholder="Enter communication method"
         />
 
-        <label>Site Address</label>
+        <label>Site Address *</label>
         <textarea
           name="siteAddress"
           value={formData.siteAddress}
           onChange={handleChange}
+          required
         />
 
         <h3>Service Call Details</h3>

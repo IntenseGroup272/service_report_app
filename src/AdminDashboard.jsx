@@ -139,7 +139,7 @@ function AdminDashboard({ user, onLogout }) {
 
   // Load all reports
   const loadAllReports = useCallback(async () => {
-    setAllReportsLoading(true);
+  
     setAllReportsError("");
 
     try {
@@ -154,6 +154,7 @@ function AdminDashboard({ user, onLogout }) {
       }
 
       setAllReports(Array.isArray(data.reports) ? data.reports : []);
+      console.log("ALL REPORTS API DATA:", data.reports);
     } catch (error) {
       setAllReportsError(error.message || "Unable to load all reports.");
     } finally {
@@ -162,22 +163,35 @@ function AdminDashboard({ user, onLogout }) {
   }, []);
 
   const filteredAllReports = allReports.filter((report) => {
+    const reportData = report.reportData || report.report_data || {};
     const query = allReportsSearch.trim().toLowerCase();
 
     const searchable = [
+      report.callId,
+      report.call_id,
+      reportData.callId,
+      reportData.call_id,
       report.reportNo,
       report.report_no,
       report.customerName,
       report.customer_name,
+      reportData.customer,
+      reportData.customerName,
+      reportData.customer_name,
       report.address,
+      reportData.address,
       report.department,
       report.callType,
       report.call_type,
+      reportData.callType,
+      reportData.call_type,
       report.engineerName,
       report.engineer_name,
+      reportData.engineer,
       report.problem,
       report.observation,
       report.status,
+      reportData.status,
     ]
       .filter(Boolean)
       .join(" ")
@@ -238,7 +252,7 @@ function AdminDashboard({ user, onLogout }) {
 
   // Dashboard overview
   const loadReportsOverview = useCallback(async () => {
-    setReportsLoading(true);
+
     setReportsError("");
 
     try {
@@ -675,32 +689,36 @@ function AdminDashboard({ user, onLogout }) {
     "Company Settings": "Manage your company information and settings here.",
   };
 
-// Recent Service Reports - Today's Pending and Completed
-const todayRecentReports = allReports.filter((report) => {
-  const submittedAt =
-    report.createdAt ||
-    report.created_at ||
-    report.submittedAt ||
-    report.submitted_at;
+  // Recent Service Reports - Today's Pending and Completed
+  const todayRecentReports = allReports.filter((report) => {
+    const submittedAt =
+      report.createdAt ||
+      report.created_at ||
+      report.submittedAt ||
+      report.submitted_at;
 
-  if (!submittedAt) return false;
+    if (!submittedAt) return false;
 
-  const reportDate = new Date(submittedAt);
+    const reportDate = new Date(submittedAt);
 
-  if (Number.isNaN(reportDate.getTime())) return false;
+    if (Number.isNaN(reportDate.getTime())) return false;
 
-  const today = new Date();
+    const today = new Date();
 
-  const isToday =
-    reportDate.getDate() === today.getDate() &&
-    reportDate.getMonth() === today.getMonth() &&
-    reportDate.getFullYear() === today.getFullYear();
+    const isToday =
+      reportDate.getDate() === today.getDate() &&
+      reportDate.getMonth() === today.getMonth() &&
+      reportDate.getFullYear() === today.getFullYear();
 
-  return (
-    isToday &&
-    (isPendingReport(report) || isCompletedReport(report))
-  );
-});
+    return (
+      isToday &&
+      (isPendingReport(report) || isCompletedReport(report))
+    );
+  }).sort((a, b) => {
+    const dateA = new Date(a.createdAt || a.created_at || 0);
+    const dateB = new Date(b.createdAt || b.created_at || 0);
+    return dateB - dateA;
+  });
 
   // Reusable Dashboard report table rows
   const renderDashboardReportRows = (reports) => {
@@ -955,10 +973,11 @@ const todayRecentReports = allReports.filter((report) => {
               {/* Recent Service Reports */}
               <div className="admin-panel reports-overview-panel">
                 <h3>Recent Service Reports</h3>
-<p>Today's pending and completed service reports submitted by employees.</p>
+                <p>Today's pending and completed service reports submitted by employees.</p>
+
                 {reportsLoading ? (
                   <p>Loading recent reports...</p>
-                ) :todayRecentReports.length === 0 ? (
+                ) : todayRecentReports.length === 0 ? (
                   <p>No reports submitted today.</p>
                 ) : (
                   <div style={{ overflowX: "auto" }}>
@@ -1183,74 +1202,127 @@ const todayRecentReports = allReports.filter((report) => {
                   >
                     <thead>
                       <tr>
-                        <th>Customer Name</th>
+                        <th>Call ID</th>
+                        <th>SR No</th>
                         <th>Address</th>
-                        <th>Department</th>
+                        <th>Customer Name</th>
                         <th>Call Type</th>
                         <th>Date</th>
-                        <th>Problem</th>
-                        <th>Observation</th>
                         <th>Status</th>
                         <th>Engineer Name</th>
                         <th>PDF</th>
                       </tr>
                     </thead>
+
                     <tbody>
-                      {filteredAllReports.map((report) => (
-                        <tr key={report.id}>
-                          <td>{report.customerName}</td>
-                          <td>{report.address}</td>
-                          <td>{report.department}</td>
-                          <td>
-                            {report.callType === "Installation"
-                              ? "C"
-                              : report.callType === "Breakdown"
-                                ? "A"
-                                : report.callType === "Preventive Maintenance"
-                                  ? "W"
-                                  : report.callType || "—"}
-                          </td>
-                          <td>
-                            {report.date
-                              ? new Date(report.date).toLocaleDateString("en-IN")
-                              : "—"}
-                          </td>
-                          <td>{report.problem}</td>
-                          <td>{report.observation}</td>
-                          <td>{report.status}</td>
-                          <td>{report.engineerName}</td>
-                          <td>
-                            {report.pdfAvailable ? (
-                              <div style={{ display: "flex", gap: "8px" }}>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    window.open(
-                                      `/api/admin/reports/${encodeURIComponent(report.reportNo)}/pdf`,
-                                      "_blank"
-                                    )
-                                  }
-                                >
-                                  View PDF
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    window.open(
-                                      `/api/admin/reports/${encodeURIComponent(report.reportNo)}/pdf?download=1`,
-                                      "_blank"
-                                    )
-                                  }
-                                >
-                                  Download PDF
-                                </button>
-                              </div>
-                            ) : (
-                              "PDF Not Available"
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredAllReports.map((report) => {
+                        const reportData =
+                          report.reportData || report.report_data || {};
+
+                        const callId =
+                          report.callId ||
+                          report.call_id ||
+                          reportData.callId ||
+                          reportData.call_id ||
+                          "—";
+
+                        const reportNo =
+                          report.reportNo ||
+                          report.report_no ||
+                          reportData.reportNo ||
+                          reportData.report_no;
+
+                        const address =
+                          report.address ||
+                          reportData.address ||
+                          "—";
+
+                        const customerName =
+                          report.customerName ||
+                          report.customer_name ||
+                          reportData.customer ||
+                          reportData.customerName ||
+                          reportData.customer_name ||
+                          "—";
+
+                        const rawCallType =
+                          report.callType ||
+                          report.call_type ||
+                          reportData.callType ||
+                          reportData.call_type;
+
+                        const callType =
+                          rawCallType === "Installation"
+                            ? "C"
+                            : rawCallType === "Breakdown"
+                              ? "A"
+                              : rawCallType === "Preventive Maintenance"
+                                ? "W"
+                                : rawCallType || "—";
+
+                        const reportDate =
+                          report.date || reportData.date;
+
+                        const status =
+                          report.status ||
+                          reportData.status ||
+                          "Pending";
+
+                        const engineerName =
+                          report.engineerName ||
+                          report.engineer_name ||
+                          reportData.engineer ||
+                          reportData.engineerName ||
+                          "—";
+
+                        return (
+                          <tr key={report.id || reportNo || callId}>
+                            <td>{callId}</td>
+                            <td>{reportNo || "—"}</td>
+                            <td>{address}</td>
+                            <td>{customerName}</td>
+                            <td>{callType}</td>
+                            <td>
+                              {reportDate
+                                ? new Date(reportDate).toLocaleDateString("en-IN")
+                                : "—"}
+                            </td>
+                            <td>{status}</td>
+                            <td>{engineerName}</td>
+                            <td>
+                              {report.pdfAvailable && reportNo ? (
+                                <div style={{ display: "flex", gap: "8px" }}>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      window.open(
+                                        `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
+                                        "_blank"
+                                      )
+                                    }
+                                  >
+                                    View PDF
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      window.open(
+                                        `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
+                                        "_blank"
+                                      )
+                                    }
+                                  >
+                                    Download PDF
+                                  </button>
+                                </div>
+                              ) : (
+                                "PDF Not Available"
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1364,16 +1436,17 @@ const todayRecentReports = allReports.filter((report) => {
             <AllCalls />
           ) : activePage === "New Call" ? (
             <NewCall onBack={() => setActivePage("Dashboard")} />
-        ) : activePage === "Create Challan" ? (
-  <NewChallan
-    role="admin"
-    onBack={() => setActivePage("Dashboard")}
-  />
-) : activePage === "New Service Report" ? (
-  <NewServiceReport
-    onBack={() => setActivePage("Dashboard")}
-  />
-) : activePage === "Employees" ? (
+          ) : activePage === "Create Challan" ? (
+            <NewChallan
+              role="admin"
+              onBack={() => setActivePage("Dashboard")}
+            />
+          ) : activePage === "New Service Report" ? (
+            <NewServiceReport
+              role="admin"
+              onBack={() => setActivePage("Dashboard")}
+            />
+          ) : activePage === "Employees" ? (
             <div className="admin-panel">
               <div
                 style={{

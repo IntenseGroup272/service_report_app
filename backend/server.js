@@ -1003,24 +1003,33 @@ app.post("/api/service-calls", checkCsrf, async (req, res) => {
     const companyId = req.session.user.companyId;
     const engineerName = req.session.user.name;
 
-    // All fields are optional
-    const cleanValue = (value) =>
-      typeof value === "string" ? value.trim() : "";
+    if (
+      !customerName?.trim() ||
+      !contactNumber?.trim() ||
+      !reportedBy?.trim() ||
+      !communicationOn?.trim() ||
+      !siteAddress?.trim() ||
+      !callType?.trim() ||
+      !problemDescription?.trim()
+    ) {
+      return res.status(400).json({
+        message: "Please fill all required fields.",
+      });
+    }
+
+    if (!/^[6-9]\d{9}$/.test(contactNumber.trim())) {
+      return res.status(400).json({
+        message: "Enter a valid 10-digit contact number.",
+      });
+    }
 
     const result = await pool.query(
       `WITH new_call AS (
         INSERT INTO service_calls
           (
-            company_id,
-            employee_id,
-            customer_name,
-            contact_number,
-            reported_by,
-            communication_on,
-            site_address,
-            call_type,
-            problem_description,
-            engineer_name
+            company_id, employee_id, customer_name, contact_number,
+            reported_by, communication_on, site_address, call_type,
+            problem_description, engineer_name
           )
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING id
@@ -1029,21 +1038,17 @@ app.post("/api/service-calls", checkCsrf, async (req, res) => {
       SET call_number = new_call.id::text
       FROM new_call
       WHERE sc.id = new_call.id
-      RETURNING
-        sc.id,
-        sc.call_number,
-        sc.customer_name,
-        sc.created_at`,
+      RETURNING sc.id, sc.call_number, sc.customer_name, sc.created_at`,
       [
         companyId,
         employeeId,
-        cleanValue(customerName),
-        cleanValue(contactNumber),
-        cleanValue(reportedBy),
-        cleanValue(communicationOn),
-        cleanValue(siteAddress),
-        cleanValue(callType),
-        cleanValue(problemDescription),
+        customerName.trim(),
+        contactNumber.trim(),
+        reportedBy.trim(),
+        communicationOn.trim(),
+        siteAddress.trim(),
+        callType.trim(),
+        problemDescription.trim(),
         engineerName,
       ]
     );
@@ -1054,7 +1059,6 @@ app.post("/api/service-calls", checkCsrf, async (req, res) => {
     });
   } catch (error) {
     console.error("Create service call error:", error.message);
-
     return res.status(500).json({
       message: "Unable to create service call.",
     });
@@ -1157,22 +1161,18 @@ app.get("/api/service-calls", async (req, res) => {
   }
 });
 
-
 app.post("/api/reports", checkCsrf, async (req, res) => {
   let client;
 
   try {
-    const user = req.session.user;
-
-    // EMPLOYEE + ADMIN ACCESS
-    if (!user || !["employee", "admin"].includes(user.role)) {
+    if (!req.session.user || req.session.user.role !== "employee") {
       return res.status(403).json({
-        message: "Employee or Admin access required.",
+        message: "Employee access required.",
       });
     }
 
-    const employeeId = user.id;
-    const companyId = user.companyId;
+    const employeeId = req.session.user.id;
+    const companyId = req.session.user.companyId;
 
     const {
       company,
@@ -1199,20 +1199,14 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
       total,
     } = req.body;
 
-    if (
-      !customer?.trim() ||
-      !address?.trim() ||
-      !problem?.trim()
-    ) {
+    if (!customer?.trim() || !address?.trim() || !problem?.trim()) {
       return res.status(400).json({
         message: "Required report details are missing.",
       });
     }
 
     // Normalize report status
-    const rawStatus = String(status || "Pending")
-      .trim()
-      .toLowerCase();
+    const rawStatus = String(status || "Pending").trim().toLowerCase();
 
     const normalizedStatus = [
       "completed",
@@ -1228,27 +1222,24 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
     client = await pool.connect();
     await client.query("BEGIN");
 
-    // VERIFY BOTH EMPLOYEE AND ADMIN ACCOUNT
-    const accountStatus = await client.query(
+    const employeeStatus = await client.query(
       `SELECT id
        FROM employees
        WHERE id = $1
          AND company_id = $2
-         AND role = $3
+         AND role = 'employee'
          AND active = TRUE
        FOR SHARE`,
-      [employeeId, companyId, user.role]
+      [employeeId, companyId]
     );
 
-    if (accountStatus.rowCount === 0) {
+    if (employeeStatus.rowCount === 0) {
       await client.query("ROLLBACK");
-
       return res.status(401).json({
         message: "Your account is inactive. Please contact Admin.",
       });
     }
 
-    // GENERATE SERVICE REPORT NUMBER
     await client.query(
       "SELECT pg_advisory_xact_lock($1)",
       [741852]
@@ -1264,24 +1255,16 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
        WHERE report_no ~ '^SR-[0-9]+$'`
     );
 
-    const nextNumber = Number(
-      numberResult.rows[0].next_number
-    );
-
+    const nextNumber = Number(numberResult.rows[0].next_number);
     const reportNo = `SR-${String(nextNumber).padStart(4, "0")}`;
 
     let calculatedAttemptNo = "";
 
-    // CHECK SERVICE CALL
     if (String(callId || "").trim()) {
       const serviceCallId = Number(callId);
 
-      if (
-        !Number.isSafeInteger(serviceCallId) ||
-        serviceCallId <= 0
-      ) {
+      if (!Number.isSafeInteger(serviceCallId) || serviceCallId <= 0) {
         await client.query("ROLLBACK");
-
         return res.status(400).json({
           message: "Invalid Service Call ID.",
         });
@@ -1303,7 +1286,6 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
           .toLowerCase() === "completed"
       ) {
         await client.query("ROLLBACK");
-
         return res.status(400).json({
           message: "This Service Call is already completed or not found.",
         });
@@ -1322,7 +1304,6 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
         Number(attemptResult.rows[0].attempt_count) + 1;
     }
 
-    // REPORT DATA
     const reportData = {
       reportNo,
       company,
@@ -1350,20 +1331,15 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
       total,
     };
 
-    // SAVE REPORT
     const result = await client.query(
       `INSERT INTO reports
         (report_no, employee_id, report_data)
        VALUES ($1, $2, $3)
        RETURNING id, report_no`,
-      [
-        reportNo,
-        employeeId,
-        JSON.stringify(reportData),
-      ]
+      [reportNo, employeeId, JSON.stringify(reportData)]
     );
 
-    // MARK SERVICE CALL COMPLETED
+    // Mark Service Call as completed when report is completed
     if (
       normalizedStatus === "Completed" &&
       String(callId || "").trim()
@@ -1381,7 +1357,6 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
 
       if (callUpdate.rowCount === 0) {
         await client.query("ROLLBACK");
-
         return res.status(404).json({
           message: "Service Call not found for your company.",
         });
@@ -1390,12 +1365,10 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
 
     await client.query("COMMIT");
 
-    // GENERATE PDF
     let pdfGenerated = false;
 
     try {
       const pdfPath = getReportPDFPath(reportNo);
-
       await generateReportPDF(reportData, pdfPath);
 
       await pool.query(
@@ -1407,10 +1380,7 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
 
       pdfGenerated = true;
     } catch (pdfError) {
-      console.error(
-        "PDF generation error:",
-        pdfError.message
-      );
+      console.error("PDF generation error:", pdfError.message);
     }
 
     return res.status(201).json({
@@ -1420,32 +1390,61 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
       pdfGenerated,
       report: result.rows[0],
     });
-
   } catch (error) {
     if (client) {
       try {
         await client.query("ROLLBACK");
       } catch (rollbackError) {
-        console.error(
-          "Rollback error:",
-          rollbackError.message
-        );
+        console.error("Rollback error:", rollbackError.message);
       }
     }
 
-    console.error(
-      "Save report error:",
-      error.message
-    );
-
+    console.error("Save report error:", error.message);
     return res.status(500).json({
       message: "Unable to save service report.",
     });
-
   } finally {
-    if (client) {
-      client.release();
+    if (client) client.release();
+  }
+});
+
+
+// Admin: Search Service Report by Report Number
+app.get("/api/admin/reports/:reportNo", async (req, res) => {
+  try {
+    if (!req.session.user || req.session.user.role !== "admin") {
+      return res.status(403).json({
+        message: "Admin access required.",
+      });
     }
+
+    const result = await pool.query(
+      `SELECT
+         r.id,
+         r.report_no AS "reportNo",
+         r.report_data AS "reportData",
+         r.created_at AS "createdAt",
+         e.name AS "employeeName"
+       FROM reports r
+       JOIN employees e ON e.id = r.employee_id
+       WHERE e.company_id = $1
+         AND UPPER(r.report_no) = UPPER($2)
+       LIMIT 1`,
+      [req.session.user.companyId, req.params.reportNo]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Service Report not found.",
+      });
+    }
+
+    return res.json(result.rows[0]);
+  } catch (error) {
+    console.error("Admin report search error:", error.message);
+    return res.status(500).json({
+      message: "Unable to search Service Report.",
+    });
   }
 });
 
@@ -1696,7 +1695,20 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { callId, date, materials, poeNo } = req.body;
+    const { callId, date, materials, poeNo, company } = req.body;
+    const allowedCompanies = [
+      "INTENSE TECHNOLOGIES",
+      "INTENSE CORPORATION",
+      "INTENSE FIRE INDUSTRIES",
+    ];
+    const companyName = String(company || "").trim();
+
+    if (!allowedCompanies.includes(companyName)) {
+      return res.status(400).json({
+        message: "Please select a valid company.",
+      });
+    }
+
     const serviceCallId = Number(String(callId || "").trim());
 
     if (!Number.isSafeInteger(serviceCallId) || serviceCallId <= 0) {
@@ -1799,9 +1811,10 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
     const result = await client.query(
       `INSERT INTO challans (
         company_id, call_id, challan_no, customer_name, address,
-        challan_date, poe_no, materials, total_amount, created_by, created_by_role
+        challan_date, poe_no, materials, total_amount, created_by, created_by_role,
+        company_name
       )
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
       RETURNING *`,
       [
         companyId,
@@ -1815,6 +1828,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
         total,
         user.id,
         user.role,
+        companyName,
       ]
     );
 
@@ -2027,7 +2041,20 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { challanNo, callId, date, materials, poeNo } = req.body;
+    const { challanNo, callId, date, materials, poeNo, company } = req.body;
+    const allowedCompanies = [
+      "INTENSE TECHNOLOGIES",
+      "INTENSE CORPORATION",
+      "INTENSE FIRE INDUSTRIES",
+    ];
+    const companyName = String(company || "").trim();
+
+    if (!allowedCompanies.includes(companyName)) {
+      return res.status(400).json({
+        message: "Please select a valid company.",
+      });
+    }
+
     const serviceCallId = Number(String(callId || "").trim());
 
     if (!Number.isSafeInteger(serviceCallId) || serviceCallId <= 0) {
@@ -2099,6 +2126,7 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
 
     const draftChallan = {
       challan_no: String(challanNo || "").trim() || "DRAFT",
+      company_name: companyName,
       call_id: String(serviceCall.id),
       customer_name: serviceCall.customer_name,
       address: serviceCall.site_address,

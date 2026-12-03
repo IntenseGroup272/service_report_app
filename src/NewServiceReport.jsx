@@ -39,9 +39,7 @@ function blankForm(reportNo = "") {
     inTime: "",
     outTime: "",
     status: "Pending",
-    engineerSign: "",
     userSign: "",
-    officeSign: "",
   };
 }
 
@@ -49,10 +47,10 @@ export default function NewServiceReport({
   onBack,
   initialData = null,
   readOnly = false,
+  role = "employee",
 }) {
   const reportInitialData = initialData?.reportData || initialData;
 
-  const engineerSignaturePadRef = useRef(null);
   const customerSignaturePadRef = useRef(null);
   const signaturesRestoredRef = useRef(false);
 
@@ -101,32 +99,15 @@ export default function NewServiceReport({
   const [savedReportNo, setSavedReportNo] = useState(initialReportNo);
   const [sharing, setSharing] = useState(false);
 
-  const [engineerSignature, setEngineerSignature] = useState(() => {
-    const draft = readJSON(DRAFT_KEY, null);
-    return (
-      reportInitialData?.engineerSignature ||
-      draft?.engineerSignature ||
-      ""
-    );
-  });
-
   const [customerSignature, setCustomerSignature] = useState(() => {
     const draft = readJSON(DRAFT_KEY, null);
+
     return (
       reportInitialData?.customerSignature ||
       draft?.customerSignature ||
       ""
     );
   });
-
-  const [engineerSignatureLocked, setEngineerSignatureLocked] =
-    useState(() => {
-      const draft = readJSON(DRAFT_KEY, null);
-
-      return reportInitialData
-        ? Boolean(reportInitialData.engineerSignature)
-        : Boolean(draft?.engineerSignatureLocked);
-    });
 
   const [customerSignatureLocked, setCustomerSignatureLocked] =
     useState(() => {
@@ -137,23 +118,18 @@ export default function NewServiceReport({
         : Boolean(draft?.customerSignatureLocked);
     });
 
-  // Restore saved signatures only once, not after every stroke.
+  // Restore customer signature
   useEffect(() => {
     if (signaturesRestoredRef.current) return;
 
-    const engineerPad = engineerSignaturePadRef.current;
     const customerPad = customerSignaturePadRef.current;
-
-    if (engineerPad && engineerSignature) {
-      engineerPad.fromDataURL(engineerSignature);
-    }
 
     if (customerPad && customerSignature) {
       customerPad.fromDataURL(customerSignature);
     }
 
     signaturesRestoredRef.current = true;
-  }, [engineerSignature, customerSignature]);
+  }, [customerSignature]);
 
   useEffect(() => {
     const loadLoggedInUser = async () => {
@@ -278,9 +254,7 @@ export default function NewServiceReport({
           reportNo: "",
         },
         parts,
-        engineerSignature,
         customerSignature,
-        engineerSignatureLocked,
         customerSignatureLocked,
       })
     );
@@ -291,8 +265,9 @@ export default function NewServiceReport({
   const shareReportPDF = async (type) => {
     if (sharing) return;
 
+    setSharing(true);
+
     try {
-      setSharing(true);
       setMessage("Preparing Service Report PDF...");
 
       let response;
@@ -328,9 +303,7 @@ export default function NewServiceReport({
           body: JSON.stringify({
             ...form,
             reportNo: "DRAFT",
-            engineerSignature,
             customerSignature,
-            engineerSignatureLocked,
             customerSignatureLocked,
             parts,
             total,
@@ -345,7 +318,7 @@ export default function NewServiceReport({
         }
 
         response = await fetch(
-          `/api/reports/${encodeURIComponent(savedReportNo)}/pdf`,
+          `/api/${role === "admin" ? "admin/" : ""}reports/${encodeURIComponent(savedReportNo)}/pdf`,
           { credentials: "include" }
         );
 
@@ -361,6 +334,7 @@ export default function NewServiceReport({
       }
 
       const blob = await response.blob();
+
       const file = new File([blob], fileName, {
         type: "application/pdf",
       });
@@ -387,7 +361,7 @@ export default function NewServiceReport({
         link.click();
         link.remove();
 
-        URL.revokeObjectURL(url);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         window.open(
           `https://wa.me/?text=${encodeURIComponent(
@@ -426,7 +400,7 @@ export default function NewServiceReport({
 
       if (savedReportNo) {
         response = await fetch(
-          `/api/reports/${encodeURIComponent(savedReportNo)}/pdf`,
+          `/api/${role === "admin" ? "admin/" : ""}reports/${encodeURIComponent(savedReportNo)}/pdf`,
           { credentials: "include" }
         );
       } else {
@@ -458,9 +432,7 @@ export default function NewServiceReport({
           body: JSON.stringify({
             ...form,
             reportNo: "DRAFT",
-            engineerSignature,
             customerSignature,
-            engineerSignatureLocked,
             customerSignatureLocked,
             parts,
             total,
@@ -495,156 +467,126 @@ export default function NewServiceReport({
     }
   };
 
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
-const handleSubmit = async (event) => {
-  event.preventDefault();
+    if (readOnly) return;
 
-  if (readOnly) return;
-
-  const currentTime = new Date().toLocaleTimeString("en-GB", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
-
-  const normalizedStatus =
-    String(form.status || "Pending").trim().toLowerCase() === "completed"
-      ? "Completed"
-      : "Pending";
-
-  const updatedForm = {
-    ...form,
-    status: normalizedStatus,
-    outTime: currentTime,
-  };
-
-  const requiredFields = [
-    "customer",
-    "address",
-    "department",
-    "date",
-    "problem",
-    "observation",
-    "inTime",
-    "outTime",
-    "status",
-  ];
-
-  const missing = requiredFields.filter(
-    (field) => !String(updatedForm[field] || "").trim()
-  );
-
-  if (missing.length) {
-    setMessage("Please complete all required fields.");
-    return;
-  }
-
-  if (
-    !engineerSignature ||
-    !customerSignature ||
-    !engineerSignatureLocked ||
-    !customerSignatureLocked
-  ) {
-    setMessage("Please complete and lock both digital signatures.");
-    return;
-  }
-
-  try {
-    setMessage("Saving service report...");
-
-    const csrfResponse = await fetch("/api/csrf", {
-      credentials: "include",
+    const currentTime = new Date().toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
     });
 
-    const csrfData = await csrfResponse.json();
+    const normalizedStatus =
+      String(form.status || "Pending").trim().toLowerCase() === "completed"
+        ? "Completed"
+        : "Pending";
 
-    if (!csrfResponse.ok || !csrfData.csrfToken) {
-      throw new Error(
-        "Unable to verify security token. Please refresh and try again."
+    const updatedForm = {
+      ...form,
+      status: normalizedStatus,
+      outTime: currentTime,
+    };
+
+    const requiredFields = [
+      "customer",
+      "address",
+      "department",
+      "date",
+      "problem",
+      "observation",
+      "inTime",
+      "outTime",
+      "status",
+    ];
+
+    const missing = requiredFields.filter(
+      (field) => !String(updatedForm[field] || "").trim()
+    );
+
+    if (missing.length) {
+      setMessage("Please complete all required fields.");
+      return;
+    }
+
+    if (!customerSignature || !customerSignatureLocked) {
+      setMessage("Please complete and lock Customer Signature.");
+      return;
+    }
+
+    try {
+      setMessage("Saving service report...");
+
+      const csrfResponse = await fetch("/api/csrf", {
+        credentials: "include",
+      });
+
+      const csrfData = await csrfResponse.json();
+
+      if (!csrfResponse.ok || !csrfData.csrfToken) {
+        throw new Error(
+          "Unable to verify security token. Please refresh and try again."
+        );
+      }
+
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfData.csrfToken,
+        },
+        body: JSON.stringify({
+          ...updatedForm,
+          status: normalizedStatus,
+          engineer: form.engineer,
+          customerSignature,
+          customerSignatureLocked,
+          parts,
+          total,
+          submittedAt: new Date().toISOString(),
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Unable to save report.");
+      }
+
+      localStorage.removeItem(DRAFT_KEY);
+
+      localStorage.setItem(
+        "last-submitted-service-report",
+        JSON.stringify({
+          callId: updatedForm.callId,
+          customer: updatedForm.customer,
+          address: updatedForm.address,
+        })
       );
+
+      const assignedReportNo = data.report.report_no;
+
+      setSavedReportNo(assignedReportNo);
+
+      setMessage(
+        `Service report ${assignedReportNo} saved successfully with status ${normalizedStatus}.`
+      );
+
+      setForm(blankForm(""));
+      setParts([{ description: "", qty: 1, price: 0 }]);
+
+      customerSignaturePadRef.current?.clear();
+
+      setCustomerSignature("");
+      setCustomerSignatureLocked(false);
+
+      signaturesRestoredRef.current = true;
+    } catch (error) {
+      console.error("Report submission error:", error);
+      setMessage(error.message || "Unable to save service report.");
     }
-
-    const response = await fetch("/api/reports", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": csrfData.csrfToken,
-      },
-      body: JSON.stringify({
-        ...updatedForm,
-        status: normalizedStatus,
-        engineer: form.engineer,
-        engineerSignature,
-        customerSignature,
-        engineerSignatureLocked,
-        customerSignatureLocked,
-        parts,
-        total,
-        submittedAt: new Date().toISOString(),
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Unable to save report.");
-    }
-
-    localStorage.removeItem(DRAFT_KEY);
-
-    localStorage.setItem(
-      "last-submitted-service-report",
-      JSON.stringify({
-        callId: updatedForm.callId,
-        customer: updatedForm.customer,
-        address: updatedForm.address,
-      })
-    );
-
-    const assignedReportNo = data.report.report_no;
-
-    setSavedReportNo(assignedReportNo);
-
-    setMessage(
-      `Service report ${assignedReportNo} saved successfully with status ${normalizedStatus}.`
-    );
-
-    setForm(blankForm(""));
-    setParts([{ description: "", qty: 1, price: 0 }]);
-
-    engineerSignaturePadRef.current?.clear();
-    customerSignaturePadRef.current?.clear();
-
-    setEngineerSignature("");
-    setCustomerSignature("");
-
-    setEngineerSignatureLocked(false);
-    setCustomerSignatureLocked(false);
-
-    signaturesRestoredRef.current = true;
-  } catch (error) {
-    console.error("Report submission error:", error);
-    setMessage(error.message || "Unable to save service report.");
-  }
-};
-
-
-  const lockEngineerSignature = () => {
-    const pad = engineerSignaturePadRef.current;
-
-    if (pad && !pad.isEmpty()) {
-      setEngineerSignature(pad.toDataURL("image/png"));
-      setEngineerSignatureLocked(true);
-    } else {
-      setMessage("Please complete Engineer Signature first.");
-    }
-  };
-
-  const clearEngineerSignature = () => {
-    engineerSignaturePadRef.current?.clear();
-    setEngineerSignature("");
-    setEngineerSignatureLocked(false);
   };
 
   const lockCustomerSignature = () => {
@@ -762,7 +704,6 @@ const handleSubmit = async (event) => {
                   <option value="Installation">C</option>
                   <option value="Breakdown">A</option>
                   <option value="Preventive Maintenance">W</option>
-                
                 </select>
               </div>
 
@@ -860,65 +801,6 @@ const handleSubmit = async (event) => {
 
             <div className="report-grid">
               <div className="report-field full-width">
-                <label>Engineer Digital Signature *</label>
-
-                <SignatureCanvas
-                  ref={engineerSignaturePadRef}
-                  penColor="black"
-                  canvasProps={{
-                    width: 500,
-                    height: 150,
-                    className: "signature-canvas",
-                    style: {
-                      pointerEvents:
-                        readOnly || engineerSignatureLocked
-                          ? "none"
-                          : "auto",
-                      touchAction: "none",
-                      userSelect: "none",
-                      WebkitUserSelect: "none",
-                      WebkitTouchCallout: "none",
-                    },
-                  }}
-                  onEnd={() => {
-                    const pad = engineerSignaturePadRef.current;
-
-                    if (pad && !pad.isEmpty()) {
-                      setEngineerSignature(pad.toDataURL("image/png"));
-                    }
-                  }}
-                />
-
-                <div className="signature-actions">
-                  {!engineerSignatureLocked && !readOnly && (
-                    <button
-                      type="button"
-                      className="primary-button"
-                      onClick={lockEngineerSignature}
-                    >
-                      Done - Lock Signature
-                    </button>
-                  )}
-
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      className="secondary-button"
-                      onClick={clearEngineerSignature}
-                    >
-                      Clear Engineer Signature
-                    </button>
-                  )}
-                </div>
-
-                {engineerSignatureLocked && (
-                  <p className="signature-locked">
-                    ✓ Engineer Signature Locked
-                  </p>
-                )}
-              </div>
-
-              <div className="report-field full-width">
                 <label>Customer Digital Signature *</label>
 
                 <SignatureCanvas
@@ -975,14 +857,6 @@ const handleSubmit = async (event) => {
                     ✓ Customer Signature Locked
                   </p>
                 )}
-              </div>
-
-              <div className="report-field">
-                <label>Office Sign</label>
-                <input
-                  value={form.officeSign}
-                  onChange={(e) => update("officeSign", e.target.value)}
-                />
               </div>
             </div>
           </section>

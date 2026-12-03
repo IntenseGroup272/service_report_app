@@ -1,5 +1,4 @@
-
-/* NewChallan.css - Grey + Light Orange Theme */
+/* NewChallan.css - Grey + Light Orange Theme (cleaned) */
 
 .challan-page {
   --accent: #d98b32;
@@ -11,8 +10,10 @@
   --surface: #ffffff;
   --line: #d5dbe2;
   --tint: #f8f9fa;
-  --total-bg: #fff3e3;
-  --whatsapp: #d98b32;
+  --btn: #4b5563;
+  --btn-hover: #374151;
+  --btn-border: #374151;
+  --btn-disabled: #9ca3af;
 
   width: calc(100% - 32px);
   max-width: 1100px;
@@ -28,7 +29,6 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(29, 39, 51, 0.06);
-  overflow-x: hidden;
 }
 
 .challan-page *,
@@ -47,7 +47,7 @@
   font-family: inherit;
 }
 
-/* HEADER */
+/* ---------- HEADER ---------- */
 
 .challan-header {
   width: 100%;
@@ -61,44 +61,47 @@
 
 .challan-header-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 14px 16px;
   padding-bottom: 18px;
   margin-bottom: 20px;
   border-bottom: 2px solid var(--accent);
 }
 
+/* lets h1, company options and date sit directly in the grid */
 .challan-title-section {
   display: contents;
+}
+
+/* empty spacer div in JSX - not needed */
+.challan-header-space {
+  display: none;
 }
 
 .challan-logo {
   grid-column: 1;
   grid-row: 1;
   display: flex;
-  justify-content: flex-start;
   align-items: center;
+  justify-content: flex-start;
   min-width: 0;
 }
 
 .challan-logo img {
   width: 210px;
-  max-width: 100%;
   max-height: 130px;
   object-fit: contain;
 }
-
 
 .challan-title-section h1 {
   grid-column: 2;
   grid-row: 1;
   justify-self: center;
-  align-self: center;
   max-width: 100%;
   margin: 0;
   padding: 14px 32px;
-  color: #ffffff;
+  color: #fff;
   background: #b86616;
   border: 1px solid #944b0d;
   border-radius: 7px;
@@ -108,17 +111,14 @@
   letter-spacing: 5px;
 }
 
-
 .challan-date {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
-  align-self: end;
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  transform: translateY(26px);
 }
 
 .challan-date label {
@@ -127,16 +127,52 @@
 
 .challan-date input {
   width: 160px;
-  max-width: 160px;
 }
 
-/* CUSTOMER AND CHALLAN DETAILS */
+/* Company radio buttons - full width row under the title */
+.challan-company-options {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 20px;
+  width: 100%;
+  margin: 0;
+  padding: 10px;
+  background: var(--orange-light);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+.challan-page .challan-company-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.challan-page .challan-company-options input[type="radio"] {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* ---------- CUSTOMER + CHALLAN DETAILS ---------- */
 
 .challan-header-details {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 20px;
-  text-align: left;
 }
 
 .challan-customer-details,
@@ -170,13 +206,17 @@
   display: block;
   width: 100%;
   min-width: 0;
-  max-width: 100%;
   padding: 9px 10px;
   font: inherit;
   color: var(--ink);
   background: #fff;
   border: 1.5px solid var(--line);
   border-radius: 7px;
+}
+
+.challan-page input[readonly] {
+  background: var(--tint);
+  color: var(--muted);
 }
 
 .challan-page textarea {
@@ -187,12 +227,11 @@
 .challan-page input:focus,
 .challan-page textarea:focus {
   outline: none;
-  background: #fff;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(217, 139, 50, 0.16);
 }
 
-/* MATERIAL SECTION */
+/* ---------- MATERIAL TABLE ---------- */
 
 .challan-page h2 {
   display: inline-block;
@@ -201,6 +240,13 @@
   color: var(--ink);
   font-size: 20px;
   border-left: 4px solid var(--accent);
+}
+
+/* wrap the <table> in <div className="challan-table-wrap"> */
+.challan-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .challan-page table {
@@ -236,25 +282,38 @@
   color: var(--ink);
 }
 
-/* BUTTONS */
+/* ---------- MESSAGE ---------- */
+
+.challan-page .challan-error {
+  color: #a12727;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.challan-page .challan-success {
+  color: #1f7a3d;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- BUTTONS (one dark grey style) ---------- */
 
 .challan-page button {
   min-height: 42px;
   padding: 9px 16px;
-  margin: 5px;
+  margin: 5px 5px 5px 0;
   font: inherit;
   font-weight: 600;
   color: #fff;
-  background: var(--accent);
-  border: 1px solid var(--accent);
+  background: var(--btn);
+  border: 1px solid var(--btn-border);
   border-radius: 7px;
   cursor: pointer;
   transition: background 0.15s, transform 0.1s;
 }
 
 .challan-page button:hover:not(:disabled) {
-  background: var(--accent-dark);
-  border-color: var(--accent-dark);
+  background: var(--btn-hover);
 }
 
 .challan-page button:active:not(:disabled) {
@@ -262,7 +321,8 @@
 }
 
 .challan-page button:disabled {
-  opacity: 0.45;
+  background: var(--btn-disabled);
+  border-color: var(--btn-disabled);
   cursor: not-allowed;
 }
 
@@ -271,13 +331,19 @@
   outline-offset: 2px;
 }
 
-.challan-page .challan-error {
-  color: #a12727;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+/* Back + Save row (wrap them in <div className="challan-actions">) */
+.challan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 
-/* FOOTER */
+.challan-actions button {
+  margin: 0;
+}
+
+/* ---------- FOOTER ---------- */
 
 .challan-footer {
   display: flex;
@@ -294,7 +360,6 @@
 
 .challan-footer p {
   margin: 0;
-  color: var(--ink);
   font-weight: 700;
 }
 
@@ -304,21 +369,11 @@
   gap: 8px;
 }
 
-/* All footer buttons use the same theme */
-.challan-footer-actions button:nth-child(2),
-.challan-footer-actions button:nth-child(3) {
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
+.challan-footer-actions button {
+  margin: 0;
 }
 
-.challan-footer-actions button:nth-child(2):hover:not(:disabled),
-.challan-footer-actions button:nth-child(3):hover:not(:disabled) {
-  background: var(--accent-dark);
-  border-color: var(--accent-dark);
-}
-
-/* TABLET */
+/* ---------- TABLET ---------- */
 
 @media (max-width: 900px) {
   .challan-page {
@@ -331,32 +386,50 @@
   }
 
   .challan-header-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
 
   .challan-logo {
     grid-column: 1;
     grid-row: 1;
+    justify-content: flex-start;
   }
 
   .challan-logo img {
-    width: 160px;
+    width: 150px;
   }
 
   .challan-title-section h1 {
     grid-column: 2;
     grid-row: 1;
+    justify-self: center;
     padding: 9px 18px;
     font-size: 23px;
     letter-spacing: 2px;
   }
 
-  .challan-date {
+  .challan-company-options {
     grid-column: 1 / -1;
     grid-row: 2;
+  }
+
+  .challan-date {
+    grid-column: 3;
+    grid-row: 1;
     justify-self: end;
-    transform: none;
+    align-self: center;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .challan-date label {
+    margin: 0;
+  }
+
+  .challan-date input {
+    width: 130px;
+    padding: 8px;
   }
 
   .challan-header-details {
@@ -364,18 +437,9 @@
   }
 }
 
-/* MOBILE */
-
+/* ---------- MOBILE ---------- */
 
 @media (max-width: 640px) {
-  .challan-title-section h1 {
-    width: 100%;
-    padding: 12px 8px;
-    font-size: 28px;
-    letter-spacing: 3px;
-  }
-
-
   .challan-header {
     padding: 12px;
     margin-bottom: 18px;
@@ -384,15 +448,14 @@
   .challan-header-top {
     display: flex;
     flex-direction: column;
-    align-items: center;
+    align-items: stretch;
     gap: 12px;
     padding-bottom: 15px;
     margin-bottom: 15px;
   }
 
   .challan-logo {
-    justify-content: center;
-    width: 100%;
+    justify-content: flex-start;
   }
 
   .challan-logo img {
@@ -407,24 +470,25 @@
     letter-spacing: 2px;
   }
 
-  .challan-date {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    align-self: stretch;
-    width: 100%;
-    gap: 6px;
-    transform: none;
+  .challan-company-options {
+    gap: 10px 14px;
+    padding: 10px 6px;
   }
 
-  .challan-date label {
-    font-size: 13px;
+  .challan-page .challan-company-options label {
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .challan-date {
+    justify-self: stretch;
+    width: 100%;
+    justify-content: space-between;
   }
 
   .challan-date input {
-    width: auto;
-    max-width: 100%;
     flex: 1;
+    width: auto;
     min-width: 130px;
   }
 
@@ -443,10 +507,7 @@
     font-size: 17px;
   }
 
-  .challan-page label {
-    font-size: 13px;
-  }
-
+  /* 16px stops iOS zoom-on-focus */
   .challan-page input,
   .challan-page textarea {
     padding: 10px;
@@ -459,7 +520,6 @@
     font-size: 18px;
   }
 
-  /* Material table scrolls horizontally on mobile */
   .challan-page table {
     min-width: 650px;
   }
@@ -478,8 +538,11 @@
   .challan-page button {
     min-height: 44px;
     padding: 10px 13px;
-    margin: 4px 2px;
     font-size: 14px;
+  }
+
+  .challan-actions button {
+    flex: 1;
   }
 
   .challan-footer {
@@ -503,11 +566,10 @@
 
   .challan-footer-actions button {
     width: 100%;
-    margin: 0;
   }
 }
 
-/* SMALL MOBILE */
+/* ---------- SMALL MOBILE ---------- */
 
 @media (max-width: 380px) {
   .challan-page {
@@ -529,16 +591,14 @@
   }
 
   .challan-date {
+    flex-direction: column;
+    align-items: stretch;
     gap: 5px;
-  }
-
-  .challan-date label {
-    width: 100%;
   }
 
   .challan-date input {
     width: 100%;
-    flex-basis: 100%;
+    min-width: 0;
   }
 
   .challan-customer-details,
@@ -551,7 +611,7 @@
   }
 }
 
-/* PRINT */
+/* ---------- PRINT ---------- */
 
 @media print {
   @page {
@@ -572,13 +632,13 @@
     max-width: none;
     margin: 0;
     padding: 15px;
-    overflow: visible;
     box-shadow: none;
-    border: 1px solid var(--line);
     border-radius: 0;
   }
 
-  .challan-page button {
+  .challan-page button,
+  .challan-actions,
+  .challan-footer {
     display: none !important;
   }
 
@@ -591,10 +651,18 @@
   }
 
   .challan-header,
-  .challan-footer,
   .challan-page th {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+
+  .challan-title-section h1 {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .challan-table-wrap {
+    overflow: visible;
   }
 
   .challan-page table {
@@ -603,14 +671,13 @@
   }
 
   .challan-header,
-  .challan-footer,
   .challan-customer-details,
   .challan-number-details {
     break-inside: avoid;
   }
 }
 
-/* REDUCED MOTION */
+/* ---------- REDUCED MOTION ---------- */
 
 @media (prefers-reduced-motion: reduce) {
   .challan-page *,
@@ -618,51 +685,4 @@
   .challan-page *::after {
     transition: none !important;
   }
-}
-/* Dark Grey Buttons */
-.challan-page button {
-  background: #4b5563;
-  color: #ffffff;
-  border: 1px solid #374151;
-  border-radius: 6px;
-  font-weight: 600;
-}
-
-.challan-page button:hover {
-  background: #374151;
-  border-color: #1f2937;
-}
-
-.challan-page button:disabled {
-  background: #9ca3af;
-  cursor: not-allowed;
-}
-.challan-page .share-draft-pdf,
-.challan-page button[title="Share Draft PDF"] {
-  background: #4b5563 !important;
-  color: #ffffff !important;
-  border-color: #374151 !important;
-}
-
-.challan-page .share-draft-pdf:hover,
-.challan-page button[title="Share Draft PDF"]:hover {
-  background: #374151 !important;
-}
-/* All Challan Footer Buttons - Dark Grey */
-.challan-page .challan-footer-actions button {
-  background: #4b5563 !important;
-  color: #ffffff !important;
-  border: 1px solid #374151 !important;
-}
-
-.challan-page .challan-footer-actions button:hover:not(:disabled) {
-  background: #374151 !important;
-}
-
-/* Disabled button */
-.challan-page .challan-footer-actions button:disabled {
-  background: #9ca3af !important;
-  color: #ffffff !important;
-  opacity: 1;
-  cursor: not-allowed;
 }
