@@ -1299,7 +1299,7 @@ function AdminDashboard({ user, onLogout }) {
         type="button"
         onClick={() =>
           window.open(
-            `${API_BASE_URL}/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
+            `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
             "_blank"
           )
         }
@@ -1308,16 +1308,16 @@ function AdminDashboard({ user, onLogout }) {
       </button>
 
       <button
-        type="button"
-        onClick={() =>
-          window.open(
-            `${API_BASE_URL}/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
-            "_blank"
-          )
-        }
-      >
-        Download PDF
-      </button>
+  type="button"
+  onClick={() =>
+    window.open(
+      `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
+      "_blank"
+    )
+  }
+>
+  Download PDF
+</button>
     </div>
   ) : (
     "PDF Not Available"
@@ -1829,7 +1829,7 @@ function AdminDashboard({ user, onLogout }) {
         </section>
 
         <footer className="admin-footer">
-          © {new Date().getFullYear()} Intense Technology
+          © {new Date().getFullYear()} Intense Technologies
           <span>Admin Portal</span>
         </footer>
       </main>
