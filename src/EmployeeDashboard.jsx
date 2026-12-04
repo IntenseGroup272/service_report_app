@@ -254,13 +254,13 @@ function EmployeeDashboard({ user, onLogout }) {
                         type="button"
                         className="sr-small-btn sr-primary-btn"
                         onClick={() =>
-                          window.open(
+                           window.open(
                             `/api/reports/${encodeURIComponent(
-                              getReportNumber(report, index)
+                           getReportNumber(report, index)
                             )}/pdf`,
-                            "_blank",
-                            "noopener,noreferrer"
-                          )
+                         "_blank",
+                         "noopener,noreferrer"
+                       )
                         }
                       >
                         Generate PDF

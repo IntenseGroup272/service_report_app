@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://service-report-app-dddl.onrender.com/api/:path*"
+      "source": "/api/(.*)",
+      "destination": "https://service-report-app-dddl.onrender.com/api/$1"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
     }
   ]
 }

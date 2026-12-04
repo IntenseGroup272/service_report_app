@@ -280,6 +280,16 @@ function App() {
     }
   };
 
+  // Check if URL is a PDF view route (e.g., /reports/605-0011/pdf)
+  const pathname = window.location.pathname;
+  const pdfMatch = pathname.match(/^\/reports\/([^/]+)\/pdf$/);
+
+  if (pdfMatch) {
+    const reportId = pdfMatch[1];
+    // Tumchya PDF component che naav ithe vapara (e.g., ReportPdfView)
+    return <ReportPdfView reportId={reportId} />;
+  }
+
   // Dashboard redirect
   if (showDashboard && loggedInUser) {
     if (loggedInUser.role === "admin") {
