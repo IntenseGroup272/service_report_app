@@ -212,7 +212,7 @@ function EmployeeDashboard({ user, onLogout }) {
             <th>Date</th>
             <th>Status</th>
             <th>Amount</th>
-            {showPdfActions && <th>PDF Actions</th>}
+            {showPdfActions && <th>PDF</th>}
           </tr>
         </thead>
 
@@ -263,18 +263,8 @@ function EmployeeDashboard({ user, onLogout }) {
                           )
                         }
                       >
-                        View PDF
+                        Generate PDF
                       </button>
-
-                      <a
-                        className="sr-small-btn sr-download-btn"
-                        href={`/api/reports/${encodeURIComponent(
-                          getReportNumber(report, index)
-                        )}/pdf?download=1`}
-                        download
-                      >
-                        Download PDF
-                      </a>
                     </div>
                   </td>
                 )}

@@ -8,7 +8,7 @@ const companies = [
   "INTENSE FIRE INDUSTRIES",
 ];
 
-function NewChallan({ onBack, role = "employee" }) {
+function NewChallan({ onBack, role = "employee", onSaved }) {
   const [form, setForm] = useState(() => {
     let report = null;
 
@@ -172,16 +172,24 @@ function NewChallan({ onBack, role = "employee" }) {
         throw new Error(data.message || "Challan could not be saved.");
       }
 
-      setSavedChallanId(data.challan.id);
+  if (!data.challan?.id) {
+  throw new Error("Challan saved, but response ID is missing.");
+}
 
-      setForm((old) => ({
-        ...old,
-        challanNo: data.challan.challan_no,
-      }));
+setSavedChallanId(data.challan.id);
 
-      alert(
-        `Challan saved successfully! Challan No: ${data.challan.challan_no}`
-      );
+setForm((old) => ({
+  ...old,
+  challanNo: data.challan.challan_no,
+}));
+
+if (onSaved) {
+  await onSaved();
+}
+
+setMessage(
+  `Challan saved successfully! Challan No: ${data.challan.challan_no}`
+);
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -189,117 +197,156 @@ function NewChallan({ onBack, role = "employee" }) {
     }
   };
 
-  // Share Challan PDF
-  const shareChallanPDF = async (type) => {
-    setMessage("");
+ // Generate PDF using existing backend PDF generator
+const generateChallanPDF = async () => {
+  setMessage("");
 
-    if (
-      !form.callId.trim() ||
-      !form.customerName.trim() ||
-      !form.address.trim() ||
-      !form.date
-    ) {
-      setMessage("Please fill all required fields before sharing.");
-      return;
-    }
+  try {
+    let response;
 
-    try {
-      setSharing(true);
-
-      let response;
-
-      if (type === "saved") {
-        if (!savedChallanId) {
-          throw new Error("Please save the Challan first.");
-        }
-
-        response = await fetch(
-          `/api/challans/${savedChallanId}/pdf`,
-          { credentials: "include" }
-        );
-      } else {
-        const csrfResponse = await fetch("/api/csrf", {
+    if (savedChallanId) {
+      // Generate PDF for saved challan
+      response = await fetch(
+        `/api/challans/${savedChallanId}/pdf`,
+        {
           credentials: "include",
-        });
-
-        if (!csrfResponse.ok) {
-          throw new Error("Unable to get security token.");
         }
-
-        const csrfData = await csrfResponse.json();
-
-        response = await fetch("/api/challans/draft-pdf", {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-            "X-CSRF-Token": csrfData.csrfToken,
-          },
-          body: JSON.stringify({
-            ...form,
-            poeNo: form.poeNo,
-            materials,
-          }),
-        });
-      }
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || "PDF generation failed.");
-      }
-
-      const blob = await response.blob();
-
-      const fileName =
-        type === "saved"
-          ? `challan-${savedChallanId}.pdf`
-          : `draft-challan-${form.challanNo || "new"}.pdf`;
-
-      const file = new File([blob], fileName, {
-        type: "application/pdf",
+      );
+    } else {
+      // Generate PDF for unsaved draft challan
+      const csrfResponse = await fetch("/api/csrf", {
+        credentials: "include",
       });
 
-      if (
-        navigator.share &&
-        navigator.canShare &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          files: [file],
-          title: "Intense Technologies - Challan",
-          text: `Challan No: ${form.challanNo}`,
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement("a");
-
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        URL.revokeObjectURL(url);
-
-        window.open(
-          `https://wa.me/?text=${encodeURIComponent(
-            `Intense Technologies - Challan No: ${form.challanNo}`
-          )}`,
-          "_blank"
-        );
-
-        alert(
-          "PDF downloaded. Please attach the downloaded PDF manually in WhatsApp."
-        );
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to get security token.");
       }
-    } catch (error) {
-      if (error.name !== "AbortError") {
-        setMessage(error.message || "Unable to share PDF.");
-      }
-    } finally {
-      setSharing(false);
+
+      const csrfData = await csrfResponse.json();
+
+      response = await fetch("/api/challans/draft-pdf", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfData.csrfToken,
+        },
+        body: JSON.stringify({
+          ...form,
+          materials,
+        }),
+      });
     }
-  };
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        errorData.message || "PDF generation failed."
+      );
+    }
+
+    const blob = await response.blob();
+
+    const pdfUrl = URL.createObjectURL(blob);
+
+    const pdfWindow = window.open(pdfUrl, "_blank");
+
+    if (!pdfWindow) {
+      const link = document.createElement("a");
+      link.href = pdfUrl;
+      link.download = `challan-${form.challanNo || "draft"}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    setTimeout(() => {
+      URL.revokeObjectURL(pdfUrl);
+    }, 60000);
+
+  } catch (error) {
+    setMessage(error.message || "Unable to generate PDF.");
+  }
+};
+
+const shareChallanPDF = async (type) => {
+  setSharing(true);
+  setMessage("");
+
+  try {
+    let response;
+
+    if (type === "saved") {
+      if (!savedChallanId) {
+        throw new Error("Please save the Challan first.");
+      }
+
+      response = await fetch(
+        `/api/challans/${savedChallanId}/pdf`,
+        { credentials: "include" }
+      );
+    } else {
+      const csrfResponse = await fetch("/api/csrf", {
+        credentials: "include",
+      });
+
+      if (!csrfResponse.ok) {
+        throw new Error("Unable to get security token.");
+      }
+
+      const csrfData = await csrfResponse.json();
+
+      response = await fetch("/api/challans/draft-pdf", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfData.csrfToken,
+        },
+        body: JSON.stringify({ ...form, materials }),
+      });
+    }
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || "PDF generation failed.");
+    }
+
+    const blob = await response.blob();
+    const file = new File(
+      [blob],
+      `challan-${form.challanNo || "draft"}.pdf`,
+      { type: "application/pdf" }
+    );
+
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({
+        title: "Challan PDF",
+        files: [file],
+      });
+    } else {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+     setTimeout(() => {
+  URL.revokeObjectURL(url);
+}, 60000);
+
+setMessage("PDF downloaded. You can now share it.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      setMessage(error.message || "Unable to share PDF.");
+    }
+  } finally {
+    setSharing(false);
+  }
+};
 
   return (
     <div className="challan-page">
@@ -514,9 +561,12 @@ function NewChallan({ onBack, role = "employee" }) {
         <p>Intense Technologies | Service Report</p>
 
         <div className="challan-footer-actions">
-          <button type="button" onClick={() => window.print()}>
-            Print / Save PDF
-          </button>
+        <button
+  type="button"
+  onClick={generateChallanPDF}
+>
+  Print / Save PDF
+</button>
 
           <button
             type="button"
@@ -537,6 +587,6 @@ function NewChallan({ onBack, role = "employee" }) {
       </footer>
     </div>
   );
-}
 
+}
 export default NewChallan;

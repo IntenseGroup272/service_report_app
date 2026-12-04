@@ -13,7 +13,6 @@ const os = require("os");
 
 const { generateReportPDF } = require("./pdfGenerator");
 const { generateChallanPDF } = require("./challanPdfGenerator");
-const { getReportPDFPath } = require("./pdfStorage");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -337,7 +336,6 @@ app.get("/api/admin/all-reports", async (req, res) => {
          r.report_no,
          r.report_data,
          r.created_at,
-         r.pdf_path,
          e.name AS employee_name
        FROM reports r
        JOIN employees e ON e.id = r.employee_id
@@ -365,7 +363,7 @@ app.get("/api/admin/all-reports", async (req, res) => {
         observation: data.observation || "—",
         status: data.status || "Pending",
         engineerName: data.engineer || row.employee_name || "—",
-        pdfAvailable: Boolean(row.pdf_path),
+        pdfAvailable: true,
       };
     });
 
@@ -1076,7 +1074,7 @@ app.get("/api/my-reports", async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, report_no, report_data, created_at, pdf_path
+      `SELECT id, report_no, report_data, created_at
        FROM reports
        WHERE employee_id = $1
        ORDER BY created_at DESC`,
@@ -1369,29 +1367,10 @@ const companyId = req.session.user.companyId;
 
     await client.query("COMMIT");
 
-    let pdfGenerated = false;
-
-    try {
-      const pdfPath = getReportPDFPath(reportNo);
-      await generateReportPDF(reportData, pdfPath);
-
-      await pool.query(
-        `UPDATE reports
-         SET pdf_path = $1
-         WHERE id = $2`,
-        [pdfPath, result.rows[0].id]
-      );
-
-      pdfGenerated = true;
-    } catch (pdfError) {
-      console.error("PDF generation error:", pdfError.message);
-    }
-
+    // PDF files are generated only when a user requests them.
+    // The saved report data remains in the database; no permanent PDF is written.
     return res.status(201).json({
-      message: pdfGenerated
-        ? "Service report saved and PDF generated successfully."
-        : "Service report saved, but PDF generation failed.",
-      pdfGenerated,
+      message: "Service report saved successfully. Generate the PDF whenever needed.",
       report: result.rows[0],
     });
   } catch (error) {
@@ -1452,7 +1431,7 @@ app.get("/api/admin/reports/:reportNo", async (req, res) => {
   }
 });
 
-// COMMON FUNCTION - GENERATE SAVED SERVICE REPORT PDF
+// COMMON FUNCTION - GENERATE SERVICE REPORT PDF ON DEMAND
 async function serveSavedReportPDF(req, res, role) {
   let tempPath;
 
@@ -1555,12 +1534,12 @@ async function serveSavedReportPDF(req, res, role) {
   }
 }
 
-// EMPLOYEE - VIEW / DOWNLOAD SAVED SERVICE REPORT PDF
+// EMPLOYEE - GENERATE SERVICE REPORT PDF ON DEMAND
 app.get("/api/reports/:reportNo/pdf", (req, res) => {
   return serveSavedReportPDF(req, res, "employee");
 });
 
-// ADMIN - VIEW / DOWNLOAD SAVED SERVICE REPORT PDF
+// ADMIN - GENERATE SERVICE REPORT PDF ON DEMAND
 app.get("/api/admin/reports/:reportNo/pdf", (req, res) => {
   return serveSavedReportPDF(req, res, "admin");
 });
@@ -1892,7 +1871,7 @@ app.get("/api/admin/challans", async (req, res) => {
   }
 });
 
-// ADMIN - VIEW / DOWNLOAD CHALLAN PDF
+// ADMIN - GENERATE CHALLAN PDF ON DEMAND
 app.get("/api/admin/challans/:id/pdf", async (req, res) => {
   let tempPath;
 
@@ -1964,7 +1943,7 @@ app.get("/api/admin/challans/:id/pdf", async (req, res) => {
   }
 });
 
-// EMPLOYEE + ADMIN - VIEW / DOWNLOAD SAVED CHALLAN PDF
+// EMPLOYEE + ADMIN - GENERATE CHALLAN PDF ON DEMAND
 app.get("/api/challans/:id/pdf", async (req, res) => {
   let tempPath;
 
@@ -2012,7 +1991,7 @@ app.get("/api/challans/:id/pdf", async (req, res) => {
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader(
       "Content-Disposition",
-      `attachment; filename="${downloadName}"`
+      `inline; filename="${downloadName}"`
     );
 
     res.sendFile(tempPath, (error) => {

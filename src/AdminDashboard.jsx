@@ -293,10 +293,12 @@ function AdminDashboard({ user, onLogout }) {
     if (activePage === "All Service Reports") {
       loadAllReports();
     }
-
-    if (activePage === "All Challans") {
-      loadAllChallans();
-    }
+if (
+  activePage === "All Challans" ||
+  activePage === "Create Challan"
+) {
+  loadAllChallans();
+}
   }, [
     activePage,
     loadReportsOverview,
@@ -1294,33 +1296,20 @@ function AdminDashboard({ user, onLogout }) {
                             <td>{engineerName}</td>
                            <td>
   {reportNo ? (
-    <div style={{ display: "flex", gap: "8px" }}>
-      <button
-        type="button"
-        onClick={() =>
-          window.open(
-            `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
-            "_blank"
-          )
-        }
-      >
-        View PDF
-      </button>
-
-      <button
-  type="button"
-  onClick={() =>
-    window.open(
-      `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
-      "_blank"
-    )
-  }
->
-  Download PDF
-</button>
-    </div>
+    <button
+      type="button"
+      onClick={() =>
+        window.open(
+          `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
+          "_blank",
+          "noopener,noreferrer"
+        )
+      }
+    >
+      Generate PDF
+    </button>
   ) : (
-    "PDF Not Available"
+    "Report Not Available"
   )}
 </td>
                           </tr>
@@ -1384,7 +1373,7 @@ function AdminDashboard({ user, onLogout }) {
                         <th>Total Amount</th>
                         <th>Created By</th>
                         <th>Role</th>
-                        <th>PDF Actions</th>
+                        <th>PDF</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1403,30 +1392,18 @@ function AdminDashboard({ user, onLogout }) {
                           <td>{challan.creator_name || "Admin"}</td>
                           <td>{challan.created_by_role || "—"}</td>
                           <td>
-                            <div style={{ display: "flex", gap: "8px" }}>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  window.open(
-                                    `/api/admin/challans/${challan.id}/pdf`,
-                                    "_blank"
-                                  )
-                                }
-                              >
-                                View PDF
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  window.open(
-                                    `/api/admin/challans/${challan.id}/pdf?download=1`,
-                                    "_blank"
-                                  )
-                                }
-                              >
-                                Download PDF
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                window.open(
+                                  `/api/admin/challans/${challan.id}/pdf`,
+                                  "_blank",
+                                  "noopener,noreferrer"
+                                )
+                              }
+                            >
+                              Generate PDF
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -1439,12 +1416,108 @@ function AdminDashboard({ user, onLogout }) {
             <AllCalls />
           ) : activePage === "New Call" ? (
             <NewCall onBack={() => setActivePage("Dashboard")} />
-          ) : activePage === "Create Challan" ? (
-            <NewChallan
-              role="admin"
-              onBack={() => setActivePage("Dashboard")}
-            />
-          ) : activePage === "New Service Report" ? (
+        ) : activePage === "Create Challan" ? (
+  <>
+    <NewChallan
+      role="admin"
+      onBack={() => setActivePage("Dashboard")}
+      onSaved={loadAllChallans}
+    />
+
+    <div className="admin-panel">
+      <h2>Saved Challans</h2>
+
+      <p>Total Challans: {allChallans.length}</p>
+
+      <button
+        type="button"
+        onClick={loadAllChallans}
+        disabled={challansLoading}
+      >
+        {challansLoading ? "Loading..." : "Refresh"}
+      </button>
+
+      {challansError && (
+        <p style={{ color: "red" }}>
+          {challansError}
+        </p>
+      )}
+
+      {challansLoading ? (
+        <p>Loading challans...</p>
+      ) : allChallans.length === 0 ? (
+        <p>No challans found.</p>
+      ) : (
+        <div style={{ overflowX: "auto" }}>
+          <table
+            style={{
+              width: "100%",
+              borderCollapse: "collapse",
+            }}
+          >
+            <thead>
+              <tr>
+                <th>Challan No.</th>
+                <th>Call ID</th>
+                <th>Customer Name</th>
+                <th>Address</th>
+                <th>Date</th>
+                <th>Total Amount</th>
+                <th>Created By</th>
+                <th>PDF</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {allChallans.map((challan) => (
+                <tr key={challan.id}>
+                  <td>{challan.challan_no}</td>
+                  <td>{challan.call_id || "—"}</td>
+                  <td>{challan.customer_name}</td>
+                  <td>{challan.address}</td>
+
+                  <td>
+                    {challan.challan_date
+                      ? new Date(
+                          challan.challan_date
+                        ).toLocaleDateString("en-IN")
+                      : "—"}
+                  </td>
+
+                  <td>
+                    ₹
+                    {Number(
+                      challan.total_amount || 0
+                    ).toFixed(2)}
+                  </td>
+
+                  <td>
+                    {challan.creator_name || "Admin"}
+                  </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.open(
+                          `/api/admin/challans/${challan.id}/pdf`,
+                          "_blank",
+                          "noopener,noreferrer"
+                        )
+                      }
+                    >
+                      Generate PDF
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  </>
+): activePage === "New Service Report" ? (
             <NewServiceReport
               role="admin"
               onBack={() => setActivePage("Dashboard")}
