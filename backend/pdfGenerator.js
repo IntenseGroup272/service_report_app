@@ -32,9 +32,9 @@ function generateReportPDF(reportData, filePath) {
       );
 
       function drawOneReport(offsetY) {
-        const scale = 0.86;
-        const scaledWidth = PAGE_WIDTH * scale;
-        const translateX = (595.28 - scaledWidth) / 2 - LEFT * scale;
+  const scale = 0.8;   // आधी 0.86 होतं
+  const scaledWidth = PAGE_WIDTH * scale;
+  const translateX = (595.28 - scaledWidth) / 2 - LEFT * scale;
 
         doc.save();
         doc.translate(translateX, offsetY);
@@ -169,7 +169,16 @@ function generateReportPDF(reportData, filePath) {
           ["Address *", reportData.address],
           ["Call ID", reportData.callId],
           ["Attempt No.", reportData.attemptNo],
-          ["Call Type", reportData.callType],
+        [
+  "Call Type",
+  reportData.callType === "Installation"
+    ? "C"
+    : reportData.callType === "Breakdown"
+    ? "A"
+    : reportData.callType === "Preventive Maintenance"
+    ? "W"
+    : reportData.callType
+],
           ["Reported By", reportData.reportedBy],
           ["Date *", reportData.date],
           ["Communication On", reportData.commOn],

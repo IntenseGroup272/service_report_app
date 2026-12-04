@@ -154,7 +154,7 @@ function AllCalls() {
           <table style={styles.table}>
             <thead>
               <tr>
-                <th style={styles.th}>Call No.</th>
+                <th style={styles.th}>Call ID</th>
                 <th style={styles.th}>Customer</th>
                 <th style={styles.th}>Contact</th>
                 <th style={styles.th}>Reported By</th>

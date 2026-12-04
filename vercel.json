@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://intense-service-backend.onrender.com/api/:path*"
+      "destination": "https://service-report-app-dddl.onrender.com/api/:path*"
     }
   ]
 }

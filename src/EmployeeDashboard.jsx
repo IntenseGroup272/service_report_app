@@ -513,7 +513,7 @@ function EmployeeDashboard({ user, onLogout }) {
 
           <div>
             <h2>Service Report</h2>
-            <p>INTENSE TECHNOLOGY</p>
+            <p>INTENSE TECHNOLOGIES</p>
           </div>
         </div>
 
@@ -557,7 +557,7 @@ function EmployeeDashboard({ user, onLogout }) {
         <header className="sr-topbar">
           <div className="sr-topbar-title">
             <span className="sr-company-title">
-              INTENSE TECHNOLOGY
+              INTENSE TECHNOLOGIES
             </span>
 
             <h1>{activePage}</h1>

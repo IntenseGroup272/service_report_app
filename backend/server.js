@@ -355,6 +355,7 @@ app.get("/api/admin/all-reports", async (req, res) => {
       return {
         id: row.id,
         reportNo: row.report_no,
+        callId: data.callId || "—",
         customerName: data.customer || "—",
         address: data.address || "—",
         department: data.department || "—",
@@ -1100,7 +1101,7 @@ app.get("/api/my-reports", async (req, res) => {
         observation: data.observation || "—",
         status: data.status || "Pending",
         engineerName: data.engineer || req.session.user.name,
-        pdfAvailable: Boolean(row.pdf_path),
+        pdfAvailable: true,
       };
     });
 
@@ -1165,14 +1166,17 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
   let client;
 
   try {
-    if (!req.session.user || req.session.user.role !== "employee") {
-      return res.status(403).json({
-        message: "Employee access required.",
-      });
-    }
+  if (
+  !req.session.user ||
+  !["employee", "admin"].includes(req.session.user.role)
+) {
+  return res.status(403).json({
+    message: "Admin or Employee access required.",
+  });
+}
 
-    const employeeId = req.session.user.id;
-    const companyId = req.session.user.companyId;
+const employeeId = req.session.user.id;
+const companyId = req.session.user.companyId;
 
     const {
       company,
@@ -1222,16 +1226,16 @@ app.post("/api/reports", checkCsrf, async (req, res) => {
     client = await pool.connect();
     await client.query("BEGIN");
 
-    const employeeStatus = await client.query(
-      `SELECT id
-       FROM employees
-       WHERE id = $1
-         AND company_id = $2
-         AND role = 'employee'
-         AND active = TRUE
-       FOR SHARE`,
-      [employeeId, companyId]
-    );
+  const employeeStatus = await client.query(
+  `SELECT id
+   FROM employees
+   WHERE id = $1
+     AND company_id = $2
+     AND role = $3
+     AND active = TRUE
+   FOR SHARE`,
+  [employeeId, companyId, req.session.user.role]
+);
 
     if (employeeStatus.rowCount === 0) {
       await client.query("ROLLBACK");

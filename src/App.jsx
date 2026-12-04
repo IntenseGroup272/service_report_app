@@ -394,7 +394,7 @@ function App() {
         />
 
         <h1>Service Report</h1>
-        <p>INTENSE TECHNOLOGY</p>
+        <p>INTENSE TECHNOLOGIES</p>
 
         <div className="brand-line"></div>
 

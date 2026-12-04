@@ -4,6 +4,9 @@ import NewCall from "./NewCall";
 import AllCalls from "./AllCalls";
 import { useCallback, useEffect, useState } from "react";
 import "./AdminDashboard.css";
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || ""
+).replace(/\/$/, "");
 
 function AdminDashboard({ user, onLogout }) {
   const [registrationRequests, setRegistrationRequests] = useState([]);
@@ -780,9 +783,9 @@ function AdminDashboard({ user, onLogout }) {
         <div className="admin-brand">
           <div className="admin-logo">SR</div>
           <div>
-            <h2>Service Report</h2>
-            <p>INTENSE TECHNOLOGY</p>
-          </div>
+  <h2>Service Report</h2>
+  <p>INTENSE TECHNOLOGIES</p>
+</div>
         </div>
 
         <p className="admin-menu-label">ADMIN WORKSPACE</p>
@@ -809,7 +812,7 @@ function AdminDashboard({ user, onLogout }) {
       <main className="admin-main">
         <header className="admin-topbar">
           <div>
-            <span>INTENSE TECHNOLOGY / ADMIN</span>
+            <span>INTENSE TECHNOLOGIES / ADMIN</span>
             <h1>{activePage}</h1>
           </div>
 
@@ -1289,37 +1292,37 @@ function AdminDashboard({ user, onLogout }) {
                             </td>
                             <td>{status}</td>
                             <td>{engineerName}</td>
-                            <td>
-                              {report.pdfAvailable && reportNo ? (
-                                <div style={{ display: "flex", gap: "8px" }}>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      window.open(
-                                        `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
-                                        "_blank"
-                                      )
-                                    }
-                                  >
-                                    View PDF
-                                  </button>
+                           <td>
+  {reportNo ? (
+    <div style={{ display: "flex", gap: "8px" }}>
+      <button
+        type="button"
+        onClick={() =>
+          window.open(
+            `${API_BASE_URL}/api/admin/reports/${encodeURIComponent(reportNo)}/pdf`,
+            "_blank"
+          )
+        }
+      >
+        View PDF
+      </button>
 
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      window.open(
-                                        `/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
-                                        "_blank"
-                                      )
-                                    }
-                                  >
-                                    Download PDF
-                                  </button>
-                                </div>
-                              ) : (
-                                "PDF Not Available"
-                              )}
-                            </td>
+      <button
+        type="button"
+        onClick={() =>
+          window.open(
+            `${API_BASE_URL}/api/admin/reports/${encodeURIComponent(reportNo)}/pdf?download=1`,
+            "_blank"
+          )
+        }
+      >
+        Download PDF
+      </button>
+    </div>
+  ) : (
+    "PDF Not Available"
+  )}
+</td>
                           </tr>
                         );
                       })}
