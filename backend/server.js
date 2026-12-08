@@ -988,69 +988,84 @@ app.post("/api/service-calls", checkCsrf, async (req, res) => {
       });
     }
 
-    const {
-      customerName,
-      contactNumber,
-      reportedBy,
-      communicationOn,
-      siteAddress,
-      callType,
-      problemDescription,
-    } = req.body;
 
-    const employeeId = req.session.user.id;
-    const companyId = req.session.user.companyId;
-    const engineerName = req.session.user.name;
+const {
+  customerName,
+  contactNumber,
+  reportedBy,
+  communicationOn,
+  siteAddress,
+  callType,
+  problemDescription,
+} = req.body;
 
-    if (
-      !customerName?.trim() ||
-      !contactNumber?.trim() ||
-      !reportedBy?.trim() ||
-      !communicationOn?.trim() ||
-      !siteAddress?.trim() ||
-      !callType?.trim() ||
-      !problemDescription?.trim()
-    ) {
-      return res.status(400).json({
-        message: "Please fill all required fields.",
-      });
-    }
+const employeeId = req.session.user.id;
+const companyId = req.session.user.companyId;
+const engineerName = req.session.user.name;
 
-    if (!/^[6-9]\d{9}$/.test(contactNumber.trim())) {
-      return res.status(400).json({
-        message: "Enter a valid 10-digit contact number.",
-      });
-    }
+// Convert all fields safely to strings
+const cleanCustomerName = String(customerName || "").trim();
+const cleanContactNumber = String(contactNumber || "").trim();
+const cleanReportedBy = String(reportedBy || "").trim();
+const cleanCommunicationOn = String(communicationOn || "").trim();
+const cleanSiteAddress = String(siteAddress || "").trim();
+const cleanCallType = String(callType || "").trim();
+const cleanProblemDescription = String(problemDescription || "").trim();
 
-    const result = await pool.query(
-      `WITH new_call AS (
-        INSERT INTO service_calls
-          (
-            company_id, employee_id, customer_name, contact_number,
-            reported_by, communication_on, site_address, call_type,
-            problem_description, engineer_name
-          )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-        RETURNING id
-      )
-      UPDATE service_calls AS sc
-      SET call_number = new_call.id::text
-      FROM new_call
-      WHERE sc.id = new_call.id
-      RETURNING sc.id, sc.call_number, sc.customer_name, sc.created_at`,
-      [
-        companyId,
-        employeeId,
-        customerName.trim(),
-        contactNumber.trim(),
-        reportedBy.trim(),
-        communicationOn.trim(),
-        siteAddress.trim(),
-        callType.trim(),
-        problemDescription.trim(),
-        engineerName,
-      ]
-    );
+// Customer Name is required
+if (!cleanCustomerName) {
+  return res.status(400).json({
+    message: "Customer Name is required.",
+  });
+}
+
+// Site Address is required
+if (!cleanSiteAddress) {
+  return res.status(400).json({
+    message: "Site Address is required.",
+  });
+}
+
+// Contact Number is optional, but validate if entered
+if (
+  cleanContactNumber &&
+  !/^[6-9]\d{9}$/.test(cleanContactNumber)
+) {
+  return res.status(400).json({
+    message: "Enter a valid 10-digit contact number.",
+  });
+}
+
+const result = await pool.query(
+  `WITH new_call AS (
+    INSERT INTO service_calls
+    (
+      company_id, employee_id, customer_name, contact_number,
+      reported_by, communication_on, site_address, call_type,
+      problem_description, engineer_name
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+    RETURNING id
+  )
+  UPDATE service_calls AS sc
+  SET call_number = new_call.id::text
+  FROM new_call
+  WHERE sc.id = new_call.id
+  RETURNING sc.id, sc.call_number, sc.customer_name, sc.created_at`,
+  [
+    companyId,
+    employeeId,
+    cleanCustomerName,
+    cleanContactNumber,
+    cleanReportedBy,
+    cleanCommunicationOn,
+    cleanSiteAddress,
+    cleanCallType,
+    cleanProblemDescription,
+    engineerName,
+  ]
+);
+
 
     return res.status(201).json({
       message: "New Service Call created successfully.",
@@ -1678,7 +1693,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { callId, date, materials, poeNo, company } = req.body;
+    const { callId, date, materials, poNo, company } = req.body;
     const allowedCompanies = [
       "INTENSE TECHNOLOGIES",
       "INTENSE CORPORATION",
@@ -1794,7 +1809,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
     const result = await client.query(
       `INSERT INTO challans (
         company_id, call_id, challan_no, customer_name, address,
-        challan_date, poe_no, materials, total_amount, created_by, created_by_role,
+        challan_date, po_no, materials, total_amount, created_by, created_by_role,
         company_name
       )
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
@@ -1806,7 +1821,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
         finalCustomerName,
         finalAddress,
         date,
-        String(poeNo || "").trim() || null,
+        String(poNo || "").trim() || null,
         JSON.stringify(cleanMaterials),
         total,
         user.id,
@@ -2024,7 +2039,7 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { challanNo, callId, date, materials, poeNo, company } = req.body;
+    const { challanNo, callId, date, materials, poNo, company } = req.body;
     const allowedCompanies = [
       "INTENSE TECHNOLOGIES",
       "INTENSE CORPORATION",
@@ -2114,7 +2129,7 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
       customer_name: serviceCall.customer_name,
       address: serviceCall.site_address,
       challan_date: date,
-      poe_no: String(poeNo || "").trim(),
+      po_no: String(poNo || "").trim(),
       materials: cleanMaterials,
       total_amount: total,
     };

@@ -1696,7 +1696,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { callId, date, materials, poeNo } = req.body;
+    const { callId, date, materials, poNo } = req.body;
     const serviceCallId = Number(String(callId || "").trim());
 
     if (!Number.isSafeInteger(serviceCallId) || serviceCallId <= 0) {
@@ -1799,7 +1799,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
     const result = await client.query(
       `INSERT INTO challans (
         company_id, call_id, challan_no, customer_name, address,
-        challan_date, poe_no, materials, total_amount, created_by, created_by_role
+        challan_date, po_no, materials, total_amount, created_by, created_by_role
       )
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
       RETURNING *`,
@@ -1810,7 +1810,7 @@ app.post("/api/challans", checkCsrf, async (req, res) => {
         finalCustomerName,
         finalAddress,
         date,
-        String(poeNo || "").trim() || null,
+        String(poNo || "").trim() || null,
         JSON.stringify(cleanMaterials),
         total,
         user.id,
@@ -2027,7 +2027,7 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
       return res.status(403).json({ message: "Access denied" });
     }
 
-    const { challanNo, callId, date, materials, poeNo } = req.body;
+    const { challanNo, callId, date, materials, poNo } = req.body;
     const serviceCallId = Number(String(callId || "").trim());
 
     if (!Number.isSafeInteger(serviceCallId) || serviceCallId <= 0) {
@@ -2103,7 +2103,7 @@ app.post("/api/challans/draft-pdf", checkCsrf, async (req, res) => {
       customer_name: serviceCall.customer_name,
       address: serviceCall.site_address,
       challan_date: date,
-      poe_no: String(poeNo || "").trim(),
+      po_no: String(poNo || "").trim(),
       materials: cleanMaterials,
       total_amount: total,
     };

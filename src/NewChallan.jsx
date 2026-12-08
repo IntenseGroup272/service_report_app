@@ -15,7 +15,7 @@ const createEmptyChallanForm = () => ({
   customerName: "",
   address: "",
   date: new Date().toISOString().slice(0, 10),
-  poeNo: "",
+  poNo: "",
 });
 
 const createEmptyMaterials = () => [
@@ -529,15 +529,15 @@ function NewChallan({ onBack, role = "employee", onSaved }) {
               placeholder="Enter Call ID (e.g. 1)"
             />
 
-            <label>POE.No</label>
+            <label>PO.No</label>
             <input
               type="text"
-              name="poeNo"
-              value={form.poeNo}
+              name="poNo"
+              value={form.poNo}
               onChange={(e) =>
-                updateForm("poeNo", e.target.value)
+                updateForm("po.No", e.target.value)
               }
-              placeholder="Enter POE.No"
+              placeholder="Enter PO.No"
             />
 
             <label>Challan No.</label>
