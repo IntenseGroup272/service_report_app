@@ -146,7 +146,7 @@ const companyName = allowedCompanies.includes(selectedCompany)
         drawInfoBox(box2Y, 70, "CHALLAN DETAILS", [
           ["Challan No.", challan.challan_no || challan.challanNo],
           ["Call ID", challan.call_id || challan.callId],
-          ["PO.No", challan.po_no || challan.poNo],
+          ["PONo", challan.po_no || challan.poNo],
         ]);
 
         // MATERIAL HEADING
