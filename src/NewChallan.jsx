@@ -10,7 +10,7 @@ const companies = [
 
 const createEmptyChallanForm = () => ({
   challanNo: "",
-  company: companies[0],
+  company: "",
   callId: "",
   customerName: "",
   address: "",
@@ -131,6 +131,11 @@ function NewChallan({ onBack, role = "employee", onSaved }) {
   // Save Challan
   const handleSave = async () => {
     setMessage("");
+
+    if (!String(form.company || "").trim()) {
+      setMessage("Please select your company before submitting.");
+      return;
+    }
 
     if (
       !form.callId.trim() ||
@@ -255,6 +260,10 @@ function NewChallan({ onBack, role = "employee", onSaved }) {
           }
         );
       } else {
+        if (!String(form.company || "").trim()) {
+          throw new Error("Please select your company before generating the PDF.");
+        }
+
         if (
           !form.callId.trim() ||
           !form.customerName.trim() ||
@@ -341,6 +350,10 @@ function NewChallan({ onBack, role = "employee", onSaved }) {
           }
         );
       } else {
+        if (!String(form.company || "").trim()) {
+          throw new Error("Please select your company before sharing the PDF.");
+        }
+
         if (
           !form.callId.trim() ||
           !form.customerName.trim() ||
@@ -469,6 +482,7 @@ function NewChallan({ onBack, role = "employee", onSaved }) {
                   <input
                     type="radio"
                     name="challanCompany"
+                    required
                     value={company}
                     checked={form.company === company}
                     onChange={() =>

@@ -23,7 +23,7 @@ function readJSON(key, fallback) {
 function blankForm(reportNo = "") {
   return {
     reportNo,
-    company: companies[0],
+    company: "",
     customer: "",
     address: "",
     department: "",
@@ -75,6 +75,7 @@ export default function NewServiceReport({
       return {
         ...blankForm(""),
         ...draft.form,
+        company: "",
         reportNo: "",
       };
     }
@@ -246,6 +247,11 @@ export default function NewServiceReport({
   const saveDraft = () => {
     if (readOnly) return;
 
+    if (!String(form.company || "").trim()) {
+      setMessage("Please select your company before saving the draft.");
+      return;
+    }
+
     localStorage.setItem(
       DRAFT_KEY,
       JSON.stringify({
@@ -275,6 +281,10 @@ export default function NewServiceReport({
       let reportNo;
 
       if (type === "draft") {
+        if (!String(form.company || "").trim()) {
+          throw new Error("Please select your company before generating the PDF.");
+        }
+
         if (
           !form.customer?.trim() ||
           !form.address?.trim() ||
@@ -404,6 +414,10 @@ export default function NewServiceReport({
           { credentials: "include" }
         );
       } else {
+        if (!String(form.company || "").trim()) {
+          throw new Error("Please select your company before generating the PDF.");
+        }
+
         if (
           !form.customer?.trim() ||
           !form.address?.trim() ||
@@ -471,6 +485,11 @@ export default function NewServiceReport({
     event.preventDefault();
 
     if (readOnly) return;
+
+    if (!String(form.company || "").trim()) {
+      setMessage("Please select your company before submitting.");
+      return;
+    }
 
     const currentTime = new Date().toLocaleTimeString("en-GB", {
       hour: "2-digit",
@@ -630,6 +649,7 @@ export default function NewServiceReport({
                     type="radio"
                     name="company"
                     value={company}
+                    required
                     checked={form.company === company}
                     onChange={() => update("company", company)}
                     disabled={readOnly}

@@ -133,7 +133,7 @@ function NewCall({ onBack }) {
         <input
           name="contactNumber"
           type="tel"
-          maxLength="10"
+          maxLength="13"
           value={formData.contactNumber}
           onChange={handleChange}
         />
