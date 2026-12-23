@@ -22,22 +22,23 @@ app.use(express.json({ limit: "2mb" }));
 if (process.env.NODE_ENV === "production") {
   app.set("trust proxy", 1);
 }
-
 app.use(
   session({
     store: new PgSession({
       pool,
       createTableIfMissing: true,
+      ttl: 30 * 24 * 60 * 60,
     }),
     name: "service_report_sid",
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
+    rolling: true,
     cookie: {
       httpOnly: true,
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
-      maxAge: 8 * 60 * 60 * 1000,
+      maxAge: 30 * 24 * 60 * 60 * 1000,
     },
   })
 );
