@@ -4,6 +4,31 @@ import { useEffect, useState } from "react";
 import EmployeeDashboard from "./EmployeeDashboard";
 import "./App.css";
 
+const fetchWithRetry = async (url, options = {}) => {
+  const delays = [3000, 5000, 7000];
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch(url, options);
+
+      if (
+        ![502, 503, 504, 429].includes(response.status) &&
+        response.status < 500
+      ) {
+        return response;
+      }
+
+      if (attempt === 3) return response;
+    } catch (error) {
+      if (attempt === 3) throw error;
+    }
+
+    await new Promise((resolve) =>
+      setTimeout(resolve, delays[attempt])
+    );
+  }
+};
+
 function App() {
   const [showDashboard, setShowDashboard] = useState(false);
   const [role, setRole] = useState("employee");
@@ -204,81 +229,90 @@ function App() {
   };
 
   // Login
-  const handleLogin = async (event) => {
-    event.preventDefault();
+const handleLogin = async (event) => {
+  event.preventDefault();
+  setError("");
+
+  if (!/^[6-9]\d{9}$/.test(mobile)) {
+    setError("Please enter a valid 10-digit mobile number.");
+    return;
+  }
+
+  if (!password.trim()) {
+    setError("Please enter your password.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    setError("Connecting to server... Please wait.");
+
+    const csrfResponse = await fetchWithRetry("/api/csrf", {
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    if (!csrfResponse.ok) {
+      throw new Error("Server is unavailable. Please try again.");
+    }
+
+    const csrfData = await csrfResponse.json();
+
+    setError("Server connected. Verifying login...");
+
+    const loginResponse = await fetch("/api/auth/login", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": csrfData.csrfToken,
+      },
+      body: JSON.stringify({ mobile, password }),
+    });
+
+    const loginData = await loginResponse.json();
+
+    if (!loginResponse.ok) {
+      throw new Error(loginData.message || "Login failed.");
+    }
+
+    const user = loginData.user;
+
+    if (
+      !user ||
+      !["admin", "employee"].includes(user.role) ||
+      user.role !== role
+    ) {
+      if (loginData.csrfToken) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "X-CSRF-Token": loginData.csrfToken,
+          },
+        });
+      }
+
+      throw new Error(
+        "Selected account type does not match your account."
+      );
+    }
+
+    setLoggedInUser(user);
+    setShowDashboard(true);
     setError("");
 
-    if (!/^[6-9]\d{9}$/.test(mobile)) {
-      setError("Please enter a valid 10-digit mobile number.");
-      return;
-    }
+  } catch (err) {
+    console.error("Login error:", err);
 
-    if (!password.trim()) {
-      setError("Please enter your password.");
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const csrfResponse = await fetch("/api/csrf", {
-        credentials: "include",
-      });
-
-      if (!csrfResponse.ok) {
-        throw new Error("Unable to connect to the server.");
-      }
-
-      const csrfData = await csrfResponse.json();
-
-      const loginResponse = await fetch("/api/auth/login", {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          "X-CSRF-Token": csrfData.csrfToken,
-        },
-        body: JSON.stringify({ mobile, password }),
-      });
-
-      const loginData = await loginResponse.json();
-
-      if (!loginResponse.ok) {
-        throw new Error(loginData.message || "Login failed.");
-      }
-
-      const user = loginData.user;
-
-      if (
-        !user ||
-        !["admin", "employee"].includes(user.role) ||
-        user.role !== role
-      ) {
-        if (loginData.csrfToken) {
-          await fetch("/api/auth/logout", {
-            method: "POST",
-            credentials: "include",
-            headers: {
-              "X-CSRF-Token": loginData.csrfToken,
-            },
-          });
-        }
-
-        throw new Error(
-          "Selected account type does not match your account."
-        );
-      }
-
-      setLoggedInUser(user);
-      setShowDashboard(true);
-    } catch (err) {
-      setError(
-        err.message || "Unable to login. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+    setError(
+      err.message || "Unable to connect to server. Please try again."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
 
   // Check if URL is a PDF view route (e.g., /reports/605-0011/pdf)
   const pathname = window.location.pathname;
